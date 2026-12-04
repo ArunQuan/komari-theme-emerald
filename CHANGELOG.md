@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.13 - 2026-12-04
+
+### Fixed
+
+- Stopped `NodeEarthGlobe` comet fly-lines from being silently disabled when Windows/OS `prefers-reduced-motion: reduce` is active or when a browser hits `perf-low`; fly-line animation now follows the theme's managed `disablePageAnimation` setting instead.
+
 ## v0.3.12 - 2026-11-28
 
 ### Fixed
