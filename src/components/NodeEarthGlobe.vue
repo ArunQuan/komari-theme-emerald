@@ -34,9 +34,9 @@ const elementVisible = useElementVisibility(containerRef)
 const shouldRender = computed(() => documentVisibility.value === 'visible' && elementVisible.value)
 // low 档强制静止（可拖拽）：不自转时 RAF 空转即跳帧，WebGL 成本归零
 const shouldAutoRotate = computed(() => !appStore.stopEarth && perfTier.value !== 'low')
-const useFlowingArcOverlay = computed(() => perfTier.value !== 'low')
-const prefersReducedMotion = typeof window !== 'undefined'
-  && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// 飞线动画跟随主题后台「减弱过渡动画」开关，不再被系统 prefers-reduced-motion / perf-low 静默关闭
+const shouldAnimateArcs = computed(() => !appStore.disablePageAnimation)
+const useFlowingArcOverlay = computed(() => shouldAnimateArcs.value || perfTier.value !== 'low')
 
 let globe: Globe | null = null
 const INITIAL_THETA = 0.22
@@ -703,7 +703,7 @@ function drawArcOverlay(nowMs: number) {
 
   const isDark = appStore.isDark
   const timeSec = nowMs / 1000
-  const animate = !prefersReducedMotion
+  const animate = shouldAnimateArcs.value
   const dtSec = lastOverlayTimeMs === null
     ? 0
     : Math.min(0.1, Math.max(0, (nowMs - lastOverlayTimeMs) / 1000))
@@ -899,7 +899,7 @@ const { pause: pauseRaf, resume: resumeRaf } = useRafFn(
       if (!shouldAutoRotate.value && shouldKeepStaticRedraw()) {
         updateGlobeFrame(true, nowMs)
       }
-      else if (useFlowingArcOverlay.value && !prefersReducedMotion) {
+      else if (useFlowingArcOverlay.value && shouldAnimateArcs.value) {
         drawArcOverlay(nowMs)
       }
       return
@@ -991,6 +991,7 @@ watch(
   [
     () => regionClusters.value.map(clusterKey).join(','),
     useFlowingArcOverlay,
+    shouldAnimateArcs,
   ],
   () => {
     if (!globe)
