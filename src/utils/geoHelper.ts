@@ -1,4 +1,4 @@
-import { emojiToRegionMap } from '@/utils/regionHelper'
+import { getRegionCode } from '@/utils/regionHelper'
 
 /** 国家/地区 ISO 代码 → [lat, lng] */
 export const COORD_MAP: Record<string, [number, number]> = {
@@ -269,9 +269,9 @@ export function getCountryCodeFromRegion(region: string | undefined | null): str
     return null
 
   // 国旗 emoji → ISO 代码
-  const info = emojiToRegionMap[trimmed]
-  if (info)
-    return info.code
+  const code = getRegionCode(trimmed)
+  if (ISO_CODE_REGEX.test(code) && code in COORD_MAP)
+    return code
 
   const upper = trimmed.toUpperCase()
   if (ISO_CODE_REGEX.test(upper) && upper in COORD_MAP)

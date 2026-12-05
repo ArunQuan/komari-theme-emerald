@@ -1,52 +1,12 @@
 <script setup lang="ts">
-import { useDocumentVisibility, useElementVisibility } from '@vueuse/core'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useAppStore } from '@/stores/app'
-import { createScrollFreeze, perfTier } from '@/utils/perfTier'
+import { ref } from 'vue'
+import { useFullscreenShader } from '@/composables/useFullscreenShader'
 
-const appStore = useAppStore()
 const canvasRef = ref<HTMLCanvasElement>()
-let gl: WebGLRenderingContext | null = null
-let program: WebGLProgram | null = null
-let animationId = 0
-let startTime = 0
-let lastFrameTime = 0
 
-const isMobile = window.innerWidth < 768
-// 移动端 24fps；桌面 high 60fps / medium 30fps（同 ShaderBackground）
-function getFrameInterval(): number {
-  if (isMobile)
-    return 1000 / 24
-  return perfTier.value === 'medium' ? 1000 / 30 : 1000 / 60
-}
-
-// low 档冻结一帧 + 滚动挂起（同 ShaderBackground）
-let lowTierPainted = false
-watch(() => appStore.isDark, () => {
-  lowTierPainted = false
-})
-function handleWindowResize() {
-  lowTierPainted = false
-}
-const scrollFreeze = createScrollFreeze()
-
-// Visibility-based pause
-const documentVisibility = useDocumentVisibility()
-const elementVisible = useElementVisibility(canvasRef)
-
-// Cache uniform locations
-let uTimeLoc: WebGLUniformLocation | null = null
-let uResLoc: WebGLUniformLocation | null = null
-let uDarkLoc: WebGLUniformLocation | null = null
-
-const VERTEX_SHADER = `
-attribute vec2 position;
-void main() {
-  gl_Position = vec4(position, 0.0, 1.0);
-}
-`
-
-function getFragmentShader(maxIter: number): string {
+function getFragmentShader(isMobile: boolean): string {
+  // Mobile: 50 iterations; Desktop: 150 iterations
+  const maxIter = isMobile ? 50 : 150
   return `
 precision mediump float;
 
@@ -294,144 +254,12 @@ void main() {
 `
 }
 
-function createShader(glCtx: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
-  const shader = glCtx.createShader(type)
-  if (!shader)
-    return null
-  glCtx.shaderSource(shader, source)
-  glCtx.compileShader(shader)
-  if (!glCtx.getShaderParameter(shader, glCtx.COMPILE_STATUS)) {
-    console.warn('[ShaderBackgroundLiquid] Shader compile error:', glCtx.getShaderInfoLog(shader))
-    glCtx.deleteShader(shader)
-    return null
-  }
-  return shader
-}
-
-function initWebGL() {
-  const canvas = canvasRef.value
-  if (!canvas)
-    return false
-
-  gl = canvas.getContext('webgl', {
-    alpha: false,
-    antialias: false,
-    preserveDrawingBuffer: false,
-    powerPreference: isMobile ? 'low-power' : 'high-performance',
-  })
-  if (!gl)
-    return false
-
-  // Mobile: 50 iterations; Desktop: 150 iterations
-  const maxIter = isMobile ? 50 : 150
-  const vs = createShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER)
-  const fs = createShader(gl, gl.FRAGMENT_SHADER, getFragmentShader(maxIter))
-  if (!vs || !fs)
-    return false
-
-  program = gl.createProgram()
-  if (!program)
-    return false
-
-  gl.attachShader(program, vs)
-  gl.attachShader(program, fs)
-  gl.linkProgram(program)
-
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.warn('[ShaderBackgroundLiquid] Program link error:', gl.getProgramInfoLog(program))
-    return false
-  }
-
-  gl.useProgram(program)
-
-  // Cache uniform locations
-  uTimeLoc = gl.getUniformLocation(program, 'iTime')
-  uResLoc = gl.getUniformLocation(program, 'iResolution')
-  uDarkLoc = gl.getUniformLocation(program, 'isDark')
-
-  // Full-screen quad
-  const vertices = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])
-  const buffer = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
-
-  const posAttr = gl.getAttribLocation(program, 'position')
-  gl.enableVertexAttribArray(posAttr)
-  gl.vertexAttribPointer(posAttr, 2, gl.FLOAT, false, 0, 0)
-
-  return true
-}
-
-function resize() {
-  const canvas = canvasRef.value
-  if (!canvas)
-    return
-
-  // Mobile: 0.25x resolution; Desktop: 1x (full resolution)
-  const dpr = isMobile ? 0.25 : 1.0
-  const width = Math.floor(canvas.clientWidth * dpr)
-  const height = Math.floor(canvas.clientHeight * dpr)
-
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width
-    canvas.height = height
-    gl?.viewport(0, 0, width, height)
-  }
-}
-
-function render(now: number) {
-  if (!gl || !program)
-    return
-
-  animationId = requestAnimationFrame(render)
-
-  // Pause when tab hidden or element off-screen
-  if (documentVisibility.value !== 'visible' || !elementVisible.value)
-    return
-
-  if (perfTier.value === 'low') {
-    if (lowTierPainted)
-      return
-    lowTierPainted = true
-  }
-  else if (scrollFreeze.isFrozen()) {
-    return
-  }
-  else if (now - lastFrameTime < getFrameInterval()) {
-    return
-  }
-  lastFrameTime = now
-
-  resize()
-
-  const time = (now - startTime) / 1000.0
-  gl.uniform1f(uTimeLoc, time)
-  gl.uniform2f(uResLoc, canvasRef.value!.width, canvasRef.value!.height)
-  gl.uniform1f(uDarkLoc, appStore.isDark ? 1.0 : 0.0)
-
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-}
-
-onMounted(() => {
-  startTime = performance.now()
-  lastFrameTime = 0
-  window.addEventListener('resize', handleWindowResize)
-  if (initWebGL()) {
-    animationId = requestAnimationFrame(render)
-  }
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', handleWindowResize)
-  scrollFreeze.dispose()
-  if (animationId) {
-    cancelAnimationFrame(animationId)
-    animationId = 0
-  }
-  if (gl) {
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-    gl = null
-  }
+useFullscreenShader(canvasRef, {
+  label: 'ShaderBackgroundLiquid',
+  getFragmentShader,
+  mobileDpr: 0.25,
+  mobileFps: 24,
+  desktopPowerPreference: 'high-performance',
 })
 </script>
 

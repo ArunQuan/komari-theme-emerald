@@ -75,18 +75,21 @@ class InitManager {
     }
 
     try {
-      // 1. 测试后端服务是否正常
-      await this.healthCheck()
+      // 并行执行健康检查、站点配置、登录态与节点首屏拉取，把 4 轮串行 RTT 压缩为 1 轮
+      const [healthStatus, , , nodesResult] = await Promise.all([
+        this.healthCheck(),
+        this.fetchPublicSettings(),
+        this.fetchUserInfo(),
+        this.fetchNodesData().then(
+          () => ({ ok: true as const }),
+          error => ({ ok: false as const, error }),
+        ),
+      ])
 
-      // 2. 获取服务端公开属性
-      await this.fetchPublicSettings()
-
-      // 3. 获取用户信息
-      await this.fetchUserInfo()
-
-      // 访客接口会清空 IP。管理员访问时只把地址是否存在同步为公开布尔标记。
-      // 4. 获取节点信息和最新状态
-      await this.fetchNodesData()
+      if (healthStatus === 'redirected')
+        return
+      if (!nodesResult.ok)
+        throw nodesResult.error
 
       // 地址族标记不阻塞首页加载；管理员同步在后台完成。
       void this.syncPublicAddressFamilyFlags()
@@ -110,12 +113,13 @@ class InitManager {
   /**
    * 健康检查 - 测试后端服务是否正常
    */
-  private async healthCheck(): Promise<void> {
+  private async healthCheck(): Promise<'ok' | 'redirected'> {
     try {
       const result = await this.rpc.ping()
       if (result !== 'pong') {
         throw new RpcError(-32000, 'Unexpected health check response')
       }
+      return 'ok'
     }
     catch (error) {
       if (error instanceof RpcError && error.code === 401) {
@@ -123,7 +127,7 @@ class InitManager {
         this.appStore.updateLoginState(false)
         this.appStore.loading = false
         location.href = '/admin'
-        return
+        return 'redirected'
       }
       console.error('[InitManager] Health check failed:', error)
       this.appStore.connectionError = true
@@ -486,13 +490,6 @@ export async function initApp(): Promise<void> {
   }
 
   await initManager.init()
-}
-
-/**
- * 获取初始化管理器实例
- */
-export function getInitManager(): InitManager | null {
-  return initManager
 }
 
 /**

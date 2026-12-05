@@ -1,6 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue'
 import { useThrottleFn } from '@vueuse/core'
 import { computed, onScopeDispose, ref, shallowRef, toValue, watch } from 'vue'
+import { parseIsoTimeMs } from '@/utils/helper'
 import { getSharedRpc } from '@/utils/rpc'
 
 export interface NodePingHistoryPoint {
@@ -17,19 +18,25 @@ export interface NodePingStatsState {
   hasData: boolean
 }
 
-interface PingRecord {
+export interface PingRecord {
   client: string
   task_id: number
   time: string
   value: number
 }
 
+export interface TimedPingRecord extends PingRecord {
+  timestamp: number
+}
+
 interface SharedPingRecordsResponse {
   records?: PingRecord[]
 }
 
-interface SharedPingRecordsState {
-  recordsByClient: Map<string, PingRecord[]>
+export interface SharedPingRecordsState {
+  recordsByClient: Map<string, TimedPingRecord[]>
+  recordsByClientTask: Map<string, Map<number, TimedPingRecord[]>>
+  statsCache: Map<string, NodePingStatsState>
 }
 
 interface SharedPingRecordsEntry {
@@ -50,11 +57,6 @@ const PING_RECORD_REFRESH_INTERVAL_MS = 60_000
 const sharedPingRecordsCache = new Map<number, SharedPingRecordsEntry>()
 type TaskIdFilter = number | null | undefined
 
-interface TaskRecordSummary {
-  total: number
-  success: number
-}
-
 function createEmptyStats(): NodePingStatsState {
   return {
     avgLatency: 0,
@@ -68,36 +70,14 @@ function createEmptyStats(): NodePingStatsState {
 function average(values: number[]): number {
   if (!values.length)
     return 0
-  return values.reduce((sum, value) => sum + value, 0) / values.length
+  let sum = 0
+  for (let i = 0; i < values.length; i++)
+    sum += values[i]!
+  return sum / values.length
 }
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
-}
-
-function summarizeTaskRecords(records: PingRecord[]): Map<number, TaskRecordSummary> {
-  const summaries = new Map<number, TaskRecordSummary>()
-
-  for (const record of records) {
-    const summary = summaries.get(record.task_id) ?? { total: 0, success: 0 }
-    summary.total += 1
-    if (record.value >= 0) {
-      summary.success += 1
-    }
-    summaries.set(record.task_id, summary)
-  }
-
-  return summaries
-}
-
-function getIncludedTaskIds(records: PingRecord[], includeAllLossTasks = false): Set<number> {
-  const recordSummaries = summarizeTaskRecords(records)
-
-  return new Set(
-    [...recordSummaries.entries()]
-      .filter(([, summary]) => summary.total > 0 && (includeAllLossTasks || summary.success > 0))
-      .map(([taskId]) => taskId),
-  )
 }
 
 function getCacheKey(uuid: string, hours: number, taskId: TaskIdFilter): string {
@@ -108,20 +88,15 @@ function getCacheKey(uuid: string, hours: number, taskId: TaskIdFilter): string 
 function isValidHistoryPoint(value: unknown): value is NodePingHistoryPoint {
   if (!value || typeof value !== 'object')
     return false
-
   const point = value as Record<string, unknown>
-  const latency = point.latency
-  const loss = point.loss
-
   return typeof point.time === 'string'
-    && (latency === null || typeof latency === 'number')
-    && (loss === null || typeof loss === 'number')
+    && (point.latency === null || typeof point.latency === 'number')
+    && (point.loss === null || typeof point.loss === 'number')
 }
 
 function isValidStatsState(value: unknown): value is NodePingStatsState {
   if (!value || typeof value !== 'object')
     return false
-
   const state = value as Record<string, unknown>
   return typeof state.avgLatency === 'number'
     && typeof state.avgLoss === 'number'
@@ -134,16 +109,13 @@ function isValidStatsState(value: unknown): value is NodePingStatsState {
 function readStatsCache(uuid: string, hours: number, taskId: TaskIdFilter): NodePingStatsState | null {
   if (typeof window === 'undefined')
     return null
-
   try {
     const raw = window.localStorage.getItem(getCacheKey(uuid, hours, taskId))
     if (!raw)
       return null
-
     const parsed = JSON.parse(raw) as { version?: number, stats?: unknown }
     if (parsed.version !== CACHE_VERSION || !isValidStatsState(parsed.stats))
       return null
-
     return parsed.stats
   }
   catch {
@@ -154,7 +126,6 @@ function readStatsCache(uuid: string, hours: number, taskId: TaskIdFilter): Node
 function writeStatsCache(uuid: string, hours: number, taskId: TaskIdFilter, value: NodePingStatsState): void {
   if (typeof window === 'undefined')
     return
-
   try {
     window.localStorage.setItem(
       getCacheKey(uuid, hours, taskId),
@@ -169,47 +140,68 @@ function writeStatsCache(uuid: string, hours: number, taskId: TaskIdFilter, valu
   }
 }
 
-function createSharedPingRecordsEntry(): SharedPingRecordsEntry {
-  return {
-    data: shallowRef<SharedPingRecordsState | null>(null),
-    loading: ref(false),
-    error: ref<string | null>(null),
-    promise: null,
-    refreshTimer: null,
-    subscribers: 0,
-    lastFetchedAt: 0,
-  }
-}
-
 function getSharedPingRecordsEntry(hours: number): SharedPingRecordsEntry {
-  const cachedEntry = sharedPingRecordsCache.get(hours)
-  if (cachedEntry)
-    return cachedEntry
-
-  const nextEntry = createSharedPingRecordsEntry()
-  sharedPingRecordsCache.set(hours, nextEntry)
-  return nextEntry
+  let entry = sharedPingRecordsCache.get(hours)
+  if (!entry) {
+    entry = {
+      data: shallowRef<SharedPingRecordsState | null>(null),
+      loading: ref(false),
+      error: ref<string | null>(null),
+      promise: null,
+      refreshTimer: null,
+      subscribers: 0,
+      lastFetchedAt: 0,
+    }
+    sharedPingRecordsCache.set(hours, entry)
+  }
+  return entry
 }
 
-function buildRecordsByClient(records: PingRecord[]): Map<string, PingRecord[]> {
-  const grouped = new Map<string, PingRecord[]>()
-
-  for (const record of records) {
+/**
+ * 一次性预解析时间戳、按节点排序，并顺带拆出 O(1) 可查的 (client, task_id) 已排序索引，
+ * 避免每个节点/运营商重复 new Date()、重复排序与全量 filter。
+ */
+export function buildPingStatsIndex(records: PingRecord[]): SharedPingRecordsState {
+  const recordsByClient = new Map<string, TimedPingRecord[]>()
+  for (let i = 0; i < records.length; i++) {
+    const record = records[i]!
     if (!record.client)
       continue
+    const timestamp = parseIsoTimeMs(record.time)
+    if (!Number.isFinite(timestamp))
+      continue
 
-    const clientRecords = grouped.get(record.client) ?? []
-    clientRecords.push(record)
-    grouped.set(record.client, clientRecords)
+    let list = recordsByClient.get(record.client)
+    if (!list) {
+      list = []
+      recordsByClient.set(record.client, list)
+    }
+    list.push({
+      client: record.client,
+      task_id: record.task_id,
+      time: record.time,
+      value: record.value,
+      timestamp,
+    })
   }
 
-  for (const clientRecords of grouped.values()) {
-    clientRecords.sort(
-      (left, right) => new Date(left.time).getTime() - new Date(right.time).getTime(),
-    )
+  const recordsByClientTask = new Map<string, Map<number, TimedPingRecord[]>>()
+  for (const [client, clientRecords] of recordsByClient) {
+    clientRecords.sort((a, b) => a.timestamp - b.timestamp)
+    const taskMap = new Map<number, TimedPingRecord[]>()
+    for (let i = 0; i < clientRecords.length; i++) {
+      const rec = clientRecords[i]!
+      let taskList = taskMap.get(rec.task_id)
+      if (!taskList) {
+        taskList = []
+        taskMap.set(rec.task_id, taskList)
+      }
+      taskList.push(rec)
+    }
+    recordsByClientTask.set(client, taskMap)
   }
 
-  return grouped
+  return { recordsByClient, recordsByClientTask, statsCache: new Map() }
 }
 
 async function loadSharedPingRecords(entry: SharedPingRecordsEntry, hours: number): Promise<void> {
@@ -229,9 +221,7 @@ async function loadSharedPingRecords(entry: SharedPingRecordsEntry, hours: numbe
         maxCount: -1,
       })
 
-      entry.data.value = {
-        recordsByClient: buildRecordsByClient(result?.records ?? []),
-      }
+      entry.data.value = buildPingStatsIndex(result?.records ?? [])
       entry.lastFetchedAt = Date.now()
     }
     catch (err) {
@@ -247,97 +237,81 @@ async function loadSharedPingRecords(entry: SharedPingRecordsEntry, hours: numbe
   return entry.promise
 }
 
-function startSharedPingRecordsRefresh(entry: SharedPingRecordsEntry, hours: number): void {
-  if (entry.refreshTimer)
-    return
-
-  entry.refreshTimer = setInterval(() => {
-    void loadSharedPingRecords(entry, hours).catch(() => {})
-  }, PING_RECORD_REFRESH_INTERVAL_MS)
-}
-
-function stopSharedPingRecordsRefresh(entry: SharedPingRecordsEntry): void {
-  if (!entry.refreshTimer)
-    return
-
-  clearInterval(entry.refreshTimer)
-  entry.refreshTimer = null
-}
-
 function retainSharedPingRecordsEntry(hours: number): () => void {
   const entry = getSharedPingRecordsEntry(hours)
   entry.subscribers += 1
-  startSharedPingRecordsRefresh(entry, hours)
+  if (!entry.refreshTimer) {
+    entry.refreshTimer = setInterval(() => {
+      void loadSharedPingRecords(entry, hours).catch(() => {})
+    }, PING_RECORD_REFRESH_INTERVAL_MS)
+  }
 
   let released = false
   return () => {
     if (released)
       return
-
     released = true
     entry.subscribers = Math.max(0, entry.subscribers - 1)
-    if (entry.subscribers === 0)
-      stopSharedPingRecordsRefresh(entry)
+    if (entry.subscribers === 0 && entry.refreshTimer) {
+      clearInterval(entry.refreshTimer)
+      entry.refreshTimer = null
+    }
   }
 }
 
-// 按任务分组取相邻样本间隔的中位数，作为探测周期的估计值。
-function estimateSampleIntervalMs(records: Array<PingRecord & { timestamp: number }>): number {
-  const timestampsByTask = new Map<number, number[]>()
-  for (const record of records) {
-    const timestamps = timestampsByTask.get(record.task_id) ?? []
-    timestamps.push(record.timestamp)
-    timestampsByTask.set(record.task_id, timestamps)
-  }
-
+// O(N) 计算相邻样本间隔中位数；单任务路径免去 Map 分配
+function estimateSampleIntervalMs(sortedRecords: TimedPingRecord[], singleTask: boolean): number {
   const gaps: number[] = []
-  for (const timestamps of timestampsByTask.values()) {
-    for (let index = 1; index < timestamps.length; index++) {
-      const gap = timestamps[index]! - timestamps[index - 1]!
+  if (singleTask) {
+    for (let i = 1; i < sortedRecords.length; i++) {
+      const gap = sortedRecords[i]!.timestamp - sortedRecords[i - 1]!.timestamp
       if (gap > 0)
         gaps.push(gap)
     }
   }
+  else {
+    const lastByTask = new Map<number, number>()
+    for (let i = 0; i < sortedRecords.length; i++) {
+      const rec = sortedRecords[i]!
+      const prev = lastByTask.get(rec.task_id)
+      if (prev !== undefined) {
+        const gap = rec.timestamp - prev
+        if (gap > 0)
+          gaps.push(gap)
+      }
+      lastByTask.set(rec.task_id, rec.timestamp)
+    }
+  }
   if (!gaps.length)
     return 0
-
-  gaps.sort((left, right) => left - right)
+  gaps.sort((a, b) => a - b)
   return gaps[Math.floor(gaps.length / 2)] ?? 0
 }
 
-function buildPingHistory(records: PingRecord[]): NodePingHistoryPoint[] {
-  const sortedRecords = records
-    .map((record) => {
-      const timestamp = new Date(record.time).getTime()
-      return { ...record, timestamp }
-    })
-    .filter(record => Number.isFinite(record.timestamp))
-    .sort((left, right) => left.timestamp - right.timestamp)
-
-  if (!sortedRecords.length)
+function buildPingHistory(sortedRecords: TimedPingRecord[], singleTask: boolean): NodePingHistoryPoint[] {
+  const len = sortedRecords.length
+  if (!len)
     return []
 
-  const firstTime = sortedRecords[0]?.timestamp ?? 0
-  const lastTime = sortedRecords.at(-1)?.timestamp ?? firstTime
+  const firstTime = sortedRecords[0]!.timestamp
+  const lastTime = sortedRecords[len - 1]!.timestamp
   // 桶宽必须不小于探测周期，否则桶与采样点产生拍频，周期性出现空桶（灰色 N/A）。
-  // Komari 1.2.6 起 getRecords 只返回近期十几分钟样本，固定 20 桶时桶宽会小于周期。
-  const sampleIntervalMs = estimateSampleIntervalMs(sortedRecords)
+  const sampleIntervalMs = estimateSampleIntervalMs(sortedRecords, singleTask)
   const minBucketMs = sampleIntervalMs * 1.2
-  let bucketCount = Math.min(HISTORY_BUCKET_COUNT, sortedRecords.length)
+  let bucketCount = Math.min(HISTORY_BUCKET_COUNT, len)
   if (minBucketMs > 0)
     bucketCount = Math.max(1, Math.min(bucketCount, Math.floor((lastTime - firstTime) / minBucketMs) + 1))
   const bucketSize = Math.max(1, (lastTime - firstTime) / bucketCount)
 
-  // Each sorted sample belongs to one bucket; scan once instead of filtering
-  // the full history for every bucket and allocating temporary arrays.
   let cursor = 0
-  return Array.from({ length: bucketCount }, (_, index) => {
+  const history: NodePingHistoryPoint[] = Array.from({ length: bucketCount })
+  for (let index = 0; index < bucketCount; index++) {
     const startTime = firstTime + bucketSize * index
     const endTime = index === bucketCount - 1 ? lastTime + 1 : startTime + bucketSize
     let count = 0
     let successCount = 0
     let latencySum = 0
-    while (cursor < sortedRecords.length && sortedRecords[cursor]!.timestamp < endTime) {
+    while (cursor < len && sortedRecords[cursor]!.timestamp < endTime) {
       const record = sortedRecords[cursor++]!
       if (record.timestamp < startTime)
         continue
@@ -347,94 +321,145 @@ function buildPingHistory(records: PingRecord[]): NodePingHistoryPoint[] {
         latencySum += record.value
       }
     }
-    const latency = successCount ? latencySum / successCount : null
-    const loss = count ? (count - successCount) / count * 100 : null
-
-    return {
+    history[index] = {
       time: new Date(startTime).toISOString(),
-      latency,
-      loss,
+      latency: successCount ? latencySum / successCount : null,
+      loss: count ? (count - successCount) / count * 100 : null,
     }
-  })
+  }
+  return history
 }
 
-function getPercentile(values: number[], percentile: number): number | null {
-  if (!values.length)
+function getPercentileFromSorted(sorted: number[], percentile: number): number | null {
+  const len = sorted.length
+  if (!len)
     return null
-
-  const sorted = [...values].sort((left, right) => left - right)
-  const position = Math.min(sorted.length - 1, Math.max(0, (sorted.length - 1) * percentile))
+  const position = Math.min(len - 1, Math.max(0, (len - 1) * percentile))
   const lowerIndex = Math.floor(position)
   const upperIndex = Math.ceil(position)
   const lowerValue = sorted[lowerIndex]
   const upperValue = sorted[upperIndex]
-
   if (lowerValue === undefined || upperValue === undefined)
     return null
-  if (lowerIndex === upperIndex)
-    return lowerValue
-
-  return lowerValue + (upperValue - lowerValue) * (position - lowerIndex)
+  return lowerIndex === upperIndex
+    ? lowerValue
+    : lowerValue + (upperValue - lowerValue) * (position - lowerIndex)
 }
 
-function buildStats(records: PingRecord[], includeAllLossTasks = false): NodePingStatsState {
-  const includedTaskIds = getIncludedTaskIds(records, includeAllLossTasks)
+function summarizeSingleTask(records: TimedPingRecord[]): {
+  avgLatency: number
+  loss: number
+  volatility: number | null
+  hasValid: boolean
+} {
+  const validValues: number[] = []
+  let latencySum = 0
+  for (let i = 0; i < records.length; i++) {
+    const value = records[i]!.value
+    if (value >= 0) {
+      validValues.push(value)
+      latencySum += value
+    }
+  }
+  if (!validValues.length)
+    return { avgLatency: 0, loss: 0, volatility: null, hasValid: false }
 
-  if (!includedTaskIds.size)
+  let volatility: number | null = null
+  if (validValues.length > 1) {
+    validValues.sort((a, b) => a - b)
+    const p50 = getPercentileFromSorted(validValues, 0.5)
+    const p99 = getPercentileFromSorted(validValues, 0.99)
+    if (isFiniteNumber(p50) && isFiniteNumber(p99) && p50 > FULL_LOSS_EPSILON)
+      volatility = p99 / p50
+  }
+
+  return {
+    avgLatency: latencySum / validValues.length,
+    loss: (records.length - validValues.length) / records.length * 100,
+    volatility,
+    hasValid: true,
+  }
+}
+
+export function computePingStats(sortedRecords: TimedPingRecord[], includeAllLossTasks = false): NodePingStatsState {
+  if (!sortedRecords.length)
     return createEmptyStats()
 
-  const filteredRecords = records.filter(record => includedTaskIds.has(record.task_id))
-  const history = buildPingHistory(filteredRecords)
-  const taskRecords = new Map<number, PingRecord[]>()
-
-  for (const record of filteredRecords) {
-    const currentRecords = taskRecords.get(record.task_id) ?? []
-    currentRecords.push(record)
-    taskRecords.set(record.task_id, currentRecords)
+  // 单任务路径（三网卡片高频路径）：输入已按单 task 过滤并按时间排好序
+  if (includeAllLossTasks) {
+    const history = buildPingHistory(sortedRecords, true)
+    const taskSummary = summarizeSingleTask(sortedRecords)
+    if (taskSummary.hasValid) {
+      return {
+        avgLatency: taskSummary.avgLatency,
+        avgLoss: taskSummary.loss,
+        avgVolatility: taskSummary.volatility ?? 0,
+        history,
+        hasData: true,
+      }
+    }
+    const historyLatencyValues = history.map(p => p.latency).filter(isFiniteNumber)
+    const historyLossValues = history.map(p => p.loss).filter(isFiniteNumber)
+    return {
+      avgLatency: average(historyLatencyValues),
+      avgLoss: average(historyLossValues),
+      avgVolatility: 0,
+      history,
+      hasData: history.length > 0,
+    }
   }
+
+  // 全任务路径：筛出至少有一次成功样本的任务
+  const taskRecords = new Map<number, TimedPingRecord[]>()
+  const taskSuccessCount = new Map<number, number>()
+  for (let i = 0; i < sortedRecords.length; i++) {
+    const rec = sortedRecords[i]!
+    let list = taskRecords.get(rec.task_id)
+    if (!list) {
+      list = []
+      taskRecords.set(rec.task_id, list)
+    }
+    list.push(rec)
+    if (rec.value >= 0)
+      taskSuccessCount.set(rec.task_id, (taskSuccessCount.get(rec.task_id) ?? 0) + 1)
+  }
+
+  let includedCount = 0
+  for (const [taskId] of taskRecords) {
+    if ((taskSuccessCount.get(taskId) ?? 0) > 0)
+      includedCount++
+    else
+      taskRecords.delete(taskId)
+  }
+  if (!includedCount)
+    return createEmptyStats()
+
+  const filteredRecords = taskRecords.size === taskSuccessCount.size
+    ? sortedRecords
+    : sortedRecords.filter(r => taskRecords.has(r.task_id))
+  const history = buildPingHistory(filteredRecords, false)
 
   const latencyValues: number[] = []
   const taskLossValues: number[] = []
   const volatilityValues: number[] = []
-
   for (const recordsByTask of taskRecords.values()) {
-    const validValues = recordsByTask
-      .map(record => record.value)
-      .filter(value => value >= 0)
-
-    if (!validValues.length)
+    const summary = summarizeSingleTask(recordsByTask)
+    if (!summary.hasValid)
       continue
-
-    latencyValues.push(average(validValues))
-    taskLossValues.push((recordsByTask.length - validValues.length) / recordsByTask.length * 100)
-
-    if (validValues.length > 1) {
-      const p50 = getPercentile(validValues, 0.5)
-      const p99 = getPercentile(validValues, 0.99)
-      if (isFiniteNumber(p50) && isFiniteNumber(p99) && p50 > FULL_LOSS_EPSILON) {
-        volatilityValues.push(p99 / p50)
-      }
-    }
+    latencyValues.push(summary.avgLatency)
+    taskLossValues.push(summary.loss)
+    if (summary.volatility !== null)
+      volatilityValues.push(summary.volatility)
   }
 
-  const historyLatencyValues = history
-    .map(point => point.latency)
-    .filter(isFiniteNumber)
-  const historyLossValues = history
-    .map(point => point.loss)
-    .filter(isFiniteNumber)
-
-  const avgLatency = latencyValues.length ? average(latencyValues) : average(historyLatencyValues)
-  const avgLoss = taskLossValues.length ? average(taskLossValues) : average(historyLossValues)
-  const avgVolatility = average(volatilityValues)
-  const hasData = history.length > 0 || latencyValues.length > 0 || taskLossValues.length > 0
-
+  const historyLatencyValues = history.map(p => p.latency).filter(isFiniteNumber)
+  const historyLossValues = history.map(p => p.loss).filter(isFiniteNumber)
   return {
-    avgLatency,
-    avgLoss,
-    avgVolatility,
+    avgLatency: latencyValues.length ? average(latencyValues) : average(historyLatencyValues),
+    avgLoss: taskLossValues.length ? average(taskLossValues) : average(historyLossValues),
+    avgVolatility: average(volatilityValues),
     history,
-    hasData,
+    hasData: history.length > 0 || latencyValues.length > 0 || taskLossValues.length > 0,
   }
 }
 
@@ -463,14 +488,11 @@ export function useNodePingStats(
   function syncSharedRecordsSubscription(hours: number | null): void {
     if (activeHours === hours)
       return
-
     releaseSharedRecords?.()
     releaseSharedRecords = null
     activeHours = null
-
     if (hours === null)
       return
-
     releaseSharedRecords = retainSharedPingRecordsEntry(hours)
     activeHours = hours
   }
@@ -479,29 +501,32 @@ export function useNodePingStats(
     syncSharedRecordsSubscription(null)
   })
 
-  // stats 由共享 getRecords 的指定时段样本派生。
   const stats = computed<NodePingStatsState>(() => {
     const { uuid: nodeUuid, hours, enabled, taskId } = resolved.value
     if (!enabled || !nodeUuid.trim() || taskId === null)
       return createEmptyStats()
 
-    // 通过 getSharedPingRecordsEntry 读取（不存在则创建），确保 computed 始终对
-    // entry.data 这个 shallowRef 建立响应式依赖——即便首次加载尚未返回。
     const entry = getSharedPingRecordsEntry(hours)
     const state = entry.data.value
     if (!state)
       return readStatsCache(nodeUuid, hours, taskId) ?? createEmptyStats()
 
-    const records = state.recordsByClient.get(nodeUuid) ?? []
-    const filteredRecords = taskId === undefined
-      ? records
-      : records.filter(record => record.task_id === taskId)
-    return filteredRecords.length
-      ? buildStats(filteredRecords, taskId !== undefined)
-      : readStatsCache(nodeUuid, hours, taskId) ?? createEmptyStats()
+    const cacheKey = `${nodeUuid}:${taskId ?? 'all'}`
+    const cachedStats = state.statsCache.get(cacheKey)
+    if (cachedStats)
+      return cachedStats
+
+    const records = taskId === undefined
+      ? (state.recordsByClient.get(nodeUuid) ?? [])
+      : (state.recordsByClientTask.get(nodeUuid)?.get(taskId) ?? [])
+    if (!records.length)
+      return readStatsCache(nodeUuid, hours, taskId) ?? createEmptyStats()
+
+    const computedStats = computePingStats(records, taskId !== undefined)
+    state.statsCache.set(cacheKey, computedStats)
+    return computedStats
   })
 
-  // 副作用：按需触发首次共享加载并维护 loading/error，不再命令式写入 stats。
   watch(
     resolved,
     async (next, _previous, onCleanup) => {
@@ -548,7 +573,6 @@ export function useNodePingStats(
     { immediate: true },
   )
 
-  // 共享记录会定时刷新，节流回写 localStorage，避免多节点同时重算时密集写盘。
   const persistStats = useThrottleFn(
     (nodeUuid: string, hours: number, taskId: TaskIdFilter, value: NodePingStatsState) => {
       writeStatsCache(nodeUuid, hours, taskId, value)

@@ -433,6 +433,18 @@ interface ProjectedPoint {
   visible: boolean
 }
 
+interface ProjectedArcEntry {
+  pts: ProjectedPoint[]
+  segments: Array<Array<{ x: number, y: number }>>
+  phi: number
+  theta: number
+  width: number
+  height: number
+}
+
+const bezier3DCache = new Map<string, Float32Array>()
+const projectedArcCache = new Map<string, ProjectedArcEntry>()
+
 function latLonToVec3([lat, lon]: [number, number]): [number, number, number] {
   const latRad = (lat * Math.PI) / 180
   const lonRad = (lon * Math.PI) / 180 - Math.PI
@@ -440,54 +452,112 @@ function latLonToVec3([lat, lon]: [number, number]): [number, number, number] {
   return [-cosLat * Math.cos(lonRad), Math.sin(latRad), cosLat * Math.sin(lonRad)]
 }
 
-function sampleProjectedArc(
-  from: [number, number],
-  to: [number, number],
-  width: number,
-  height: number,
-): ProjectedPoint[] {
+function getArcBezier3D(from: [number, number], to: [number, number]): Float32Array {
+  const key = `${from[0]},${from[1]}->${to[0]},${to[1]}`
+  const cached = bezier3DCache.get(key)
+  if (cached)
+    return cached
+
   const fromUnit = latLonToVec3(from)
   const toUnit = latLonToVec3(to)
   const r = GLOBE_RADIUS + MARKER_ELEVATION
-  const start: [number, number, number] = [fromUnit[0] * r, fromUnit[1] * r, fromUnit[2] * r]
-  const end: [number, number, number] = [toUnit[0] * r, toUnit[1] * r, toUnit[2] * r]
+  const sx = fromUnit[0] * r
+  const sy = fromUnit[1] * r
+  const sz = fromUnit[2] * r
+  const ex = toUnit[0] * r
+  const ey = toUnit[1] * r
+  const ez = toUnit[2] * r
 
   const midSumX = fromUnit[0] + toUnit[0]
   const midSumY = fromUnit[1] + toUnit[1]
   const midSumZ = fromUnit[2] + toUnit[2]
   const midLen = Math.hypot(midSumX, midSumY, midSumZ)
-  const midUnit: [number, number, number] = midLen > 1e-3
-    ? [midSumX / midLen, midSumY / midLen, midSumZ / midLen]
-    : [0, 1, 0]
   const ctrlR = GLOBE_RADIUS + ARC_HEIGHT + MARKER_ELEVATION
-  const ctrl: [number, number, number] = [midUnit[0] * ctrlR, midUnit[1] * ctrlR, midUnit[2] * ctrlR]
+  const cx = (midLen > 1e-3 ? midSumX / midLen : 0) * ctrlR
+  const cy = (midLen > 1e-3 ? midSumY / midLen : 1) * ctrlR
+  const cz = (midLen > 1e-3 ? midSumZ / midLen : 0) * ctrlR
 
-  const cosTheta = Math.cos(theta)
-  const sinTheta = Math.sin(theta)
-  const cosPhi = Math.cos(phi)
-  const sinPhi = Math.sin(phi)
-  const aspect = width / height
-
-  const points: ProjectedPoint[] = []
+  const coords = new Float32Array((ARC_SAMPLE_STEPS + 1) * 3)
   for (let i = 0; i <= ARC_SAMPLE_STEPS; i++) {
     const t = i / ARC_SAMPLE_STEPS
     const u = 1 - t
-    const bx = u * u * start[0] + 2 * u * t * ctrl[0] + t * t * end[0]
-    const by = u * u * start[1] + 2 * u * t * ctrl[1] + t * t * end[1]
-    const bz = u * u * start[2] + 2 * u * t * ctrl[2] + t * t * end[2]
+    const u2 = u * u
+    const ut2 = 2 * u * t
+    const t2 = t * t
+    const base = i * 3
+    coords[base] = u2 * sx + ut2 * cx + t2 * ex
+    coords[base + 1] = u2 * sy + ut2 * cy + t2 * ey
+    coords[base + 2] = u2 * sz + ut2 * cz + t2 * ez
+  }
+  bezier3DCache.set(key, coords)
+  return coords
+}
+
+function getProjectedArc(
+  from: [number, number],
+  to: [number, number],
+  width: number,
+  height: number,
+  cosPhi: number,
+  sinPhi: number,
+  cosTheta: number,
+  sinTheta: number,
+): ProjectedArcEntry {
+  const key = `${from[0]},${from[1]}->${to[0]},${to[1]}`
+  let entry = projectedArcCache.get(key)
+  if (
+    entry
+    && entry.phi === phi
+    && entry.theta === theta
+    && entry.width === width
+    && entry.height === height
+  ) {
+    return entry
+  }
+
+  const coords = getArcBezier3D(from, to)
+  const count = ARC_SAMPLE_STEPS + 1
+  if (!entry) {
+    const pts: ProjectedPoint[] = []
+    for (let i = 0; i < count; i++)
+      pts.push({ x: 0, y: 0, visible: false })
+    entry = {
+      pts,
+      segments: [],
+      phi: Number.NaN,
+      theta: Number.NaN,
+      width: 0,
+      height: 0,
+    }
+    projectedArcCache.set(key, entry)
+  }
+
+  const pts = entry.pts
+  const invAspect = height / width
+  const halfW = 0.5 * width
+  const halfH = 0.5 * height
+  for (let i = 0; i < count; i++) {
+    const base = i * 3
+    const bx = coords[base]!
+    const by = coords[base + 1]!
+    const bz = coords[base + 2]!
 
     const qx = cosPhi * bx + sinPhi * bz
     const qy = sinPhi * sinTheta * bx + cosTheta * by - cosPhi * sinTheta * bz
     const qz = -sinPhi * cosTheta * bx + sinTheta * by + cosPhi * cosTheta * bz
 
-    const visible = qz >= 0 || (qx * qx + qy * qy) >= 0.64
-    points.push({
-      x: ((qx / aspect) + 1) * 0.5 * width,
-      y: (1 - qy) * 0.5 * height,
-      visible,
-    })
+    const pt = pts[i]!
+    pt.x = (qx * invAspect + 1) * halfW
+    pt.y = (1 - qy) * halfH
+    pt.visible = qz >= 0 || (qx * qx + qy * qy) >= 0.64
   }
-  return points
+
+  entry.segments = getVisibleSegments(pts)
+  entry.phi = phi
+  entry.theta = theta
+  entry.width = width
+  entry.height = height
+  return entry
 }
 
 function getVisibleSegments(points: ProjectedPoint[]): Array<Array<{ x: number, y: number }>> {
@@ -722,9 +792,22 @@ function drawArcOverlay(nowMs: number) {
   const redTail: RgbTuple = [239, 68, 68] // #ef4444
   const redHead: RgbTuple = [255, 241, 242] // #fff1f2
 
+  const cosPhi = Math.cos(phi)
+  const sinPhi = Math.sin(phi)
+  const cosTheta = Math.cos(theta)
+  const sinTheta = Math.sin(theta)
+
   for (const arc of topologyArcs.value) {
-    const pts = sampleProjectedArc(arc.from, arc.to, width, height)
-    const segments = getVisibleSegments(pts)
+    const { pts, segments } = getProjectedArc(
+      arc.from,
+      arc.to,
+      width,
+      height,
+      cosPhi,
+      sinPhi,
+      cosTheta,
+      sinTheta,
+    )
     if (!segments.length)
       continue
 
@@ -939,6 +1022,7 @@ onBeforeUnmount(() => {
   pauseRaf()
   resetOverlayClock()
   arcFlightStates.clear()
+  projectedArcCache.clear()
   globe?.destroy()
   globe = null
 })

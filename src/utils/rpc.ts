@@ -39,22 +39,6 @@ const HTTPS_PROTOCOL_PREFIX = 'https://'
 const WS_PROTOCOL_PREFIX = 'ws://'
 const WSS_PROTOCOL_PREFIX = 'wss://'
 
-/** RPC 方法元数据 */
-export interface MethodMeta {
-  name: string
-  summary: string
-  description: string
-  params: ParamMeta[]
-  returns: string
-}
-
-/** 参数元数据 */
-export interface ParamMeta {
-  name: string
-  type: string
-  description: string
-}
-
 /** 节点客户端信息 */
 export interface Client {
   uuid: string
@@ -89,24 +73,6 @@ export interface Client {
   traffic_limit_type: string
   created_at: string
   updated_at: string
-}
-
-/** 公开站点信息 */
-export interface PublicInfo {
-  allow_cors: boolean
-  custom_body: string
-  custom_head: string
-  description: string
-  disable_password_login: boolean
-  oauth_enable: boolean
-  oauth_provider: string
-  ping_record_preserve_time: number
-  private_site: boolean
-  record_enabled: boolean
-  record_preserve_time: number
-  sitename: string
-  theme: string
-  theme_settings: Record<string, unknown>
 }
 
 /** 版本信息 */
@@ -512,142 +478,31 @@ export class KomariRpc {
     return this.client
   }
 
-  // ==================== 内置方法 ====================
-
-  /**
-   * 获取所有可用方法
-   */
-  async getMethods(): Promise<string[]> {
-    return this.client.call<string[]>('rpc.getMethods')
-  }
-
-  /**
-   * 获取帮助信息
-   */
-  async getHelp(): Promise<MethodMeta[]> {
-    return this.client.call<MethodMeta[]>('rpc.getHelp')
-  }
-
-  /**
-   * Ping 测试
-   */
   async ping(): Promise<string> {
     return this.client.call<string>('rpc.ping')
   }
 
-  /**
-   * 获取版本信息
-   */
-  async getVersion(): Promise<VersionInfo> {
-    return this.client.call<VersionInfo>('rpc.getVersion')
-  }
-
-  // ==================== 通用方法 ====================
-
-  /**
-   * 获取所有节点信息
-   */
   async getNodes(): Promise<Record<string, Client>> {
     return this.client.call<Record<string, Client>>('common:getNodes')
   }
 
-  /**
-   * 获取所有节点最新状态
-   */
   async getNodesLatestStatus(): Promise<Record<string, NodeStatus>> {
     return this.client.call<Record<string, NodeStatus>>('common:getNodesLatestStatus')
   }
 
-  /**
-   * 获取节点最近状态记录
-   */
   async getNodeRecentStatus(uuid: string, limit?: number): Promise<{ count: number, records: StatusRecord[] }> {
     return this.client.call<{ count: number, records: StatusRecord[] }>('common:getNodeRecentStatus', { uuid, limit })
   }
 
-  /**
-   * 获取公开的站点信息
-   */
-  async getPublicInfo(): Promise<PublicInfo> {
-    return this.client.call<PublicInfo>('common:getPublicInfo')
-  }
-
-  /**
-   * 获取后端版本
-   */
-  async getBackendVersion(): Promise<VersionInfo> {
-    return this.client.call<VersionInfo>('common:getBackendVersion')
-  }
-
-  // ==================== 历史记录方法 ====================
-
-  /**
-   * 获取历史记录（通用方法）
-   */
-  async getRecords(params: {
-    type: 'load' | 'ping'
-    uuid?: string
-    hours?: number
-    task_id?: number
-    load_type?: string
-    max_count?: number
-  }): Promise<unknown> {
-    return this.client.call('common:getRecords', params)
-  }
-
-  /**
-   * 获取负载记录
-   */
-  async getLoadRecords(uuid?: string, hours?: number, loadType?: string, maxCount?: number): Promise<{ records: StatusRecord[] }> {
-    return this.client.call<{ records: StatusRecord[] }>('common:getRecords', {
-      type: 'load',
-      uuid,
-      hours,
-      load_type: loadType,
-      max_count: maxCount,
-    })
-  }
-
-  /**
-   * 获取 Ping 记录
-   */
-  async getPingRecords(taskId?: number, hours?: number, maxCount?: number): Promise<{ records: PingRecord[] }> {
-    return this.client.call<{ records: PingRecord[] }>('common:getRecords', {
-      type: 'ping',
-      task_id: taskId,
-      hours,
-      max_count: maxCount,
-    })
-  }
-
-  /**
-   * 关闭连接
-   */
   close(): void {
     this.client.close()
   }
 }
 
-// ==================== 单例 ====================
-
 let sharedRpc: KomariRpc | null = null
 
-/**
- * 获取共享的 KomariRpc 实例
- */
 export function getSharedRpc(): KomariRpc {
-  if (!sharedRpc) {
+  if (!sharedRpc)
     sharedRpc = new KomariRpc()
-  }
   return sharedRpc
-}
-
-/**
- * 重置共享实例
- */
-export function resetSharedRpc(): void {
-  if (sharedRpc) {
-    sharedRpc.close()
-    sharedRpc = null
-  }
 }

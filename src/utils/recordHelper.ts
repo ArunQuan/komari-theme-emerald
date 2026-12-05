@@ -1,9 +1,8 @@
 /**
- * 数据处理工具函数
- * 参考 React 版本的 RecordHelper.tsx 实现
+ * 数据处理工具函数（高性能原生时间戳 + O(N) 滑动窗口实现）
  */
 
-import dayjs from 'dayjs'
+import { parseIsoTimeMs } from '@/utils/helper'
 
 /** 负载记录格式 */
 export interface RecordFormat {
@@ -43,14 +42,8 @@ export interface RecordFormat {
 
 type AnyRecord = Record<string, any>
 
-/**
- * 创建空值模板
- * 递归设置所有数值属性为 null，用于填充缺失的时间点
- */
 function createNullTemplate(obj: unknown): unknown {
-  if (obj === null || obj === undefined)
-    return null
-  if (typeof obj === 'number')
+  if (obj === null || obj === undefined || typeof obj === 'number')
     return null
   if (typeof obj === 'string' || typeof obj === 'boolean')
     return obj
@@ -70,14 +63,6 @@ function createNullTemplate(obj: unknown): unknown {
 
 /**
  * 填充缺失的时间点
- * 两种模式：
- * 1. 固定长度（默认）：生成指定长度的时间窗口数据，以最后一个数据点为终点
- * 2. 可变长度：如果 totalSeconds 为 null，则从第一个数据点填充到最后一个
- *
- * @param data 输入数据数组，应有 time 或 updated_at 属性
- * @param intervalSec 时间点间隔（秒）
- * @param totalSeconds 要显示的总时长（秒），设为 null 则从第一个数据点开始
- * @param matchToleranceSec 匹配时间点的容差（秒），默认为 intervalSec
  */
 export function fillMissingTimePoints<T extends { time?: string, updated_at?: string }>(
   data: T[],
@@ -88,77 +73,45 @@ export function fillMissingTimePoints<T extends { time?: string, updated_at?: st
   if (!data.length)
     return []
 
-  const getTime = (item: T) =>
-    dayjs(item.time ?? item.updated_at ?? '').valueOf()
-
-  // 预计算时间戳，避免重复解析
-  const timedData = data.map(item => ({ item, timeMs: getTime(item) }))
+  const timedData = data.map(item => ({ item, timeMs: parseIsoTimeMs(item.time ?? item.updated_at) }))
   timedData.sort((a, b) => a.timeMs - b.timeMs)
 
   const firstItem = timedData[0]
   const lastItem = timedData.at(-1)
-
   if (!firstItem || !lastItem)
     return []
 
   const end = lastItem.timeMs
   const interval = intervalSec * 1000
+  const start = totalSeconds !== null && totalSeconds > 0
+    ? end - totalSeconds * 1000 + interval
+    : firstItem.timeMs
 
-  // 确定起始时间
-  const start
-    = totalSeconds !== null && totalSeconds > 0
-      ? end - totalSeconds * 1000 + interval // 固定长度模式
-      : firstItem.timeMs // 可变长度模式
-
-  // 生成理想的时间点
-  const timePoints: number[] = []
-  for (let t = start; t <= end; t += interval) {
-    timePoints.push(t)
-  }
-
-  // 创建空值模板
   const nullTemplate = createNullTemplate(lastItem.item) as T
+  const matchToleranceMs = (matchToleranceSec ?? intervalSec) * 1000
+  const count = start <= end ? Math.floor((end - start) / interval) + 1 : 0
+  const filled: T[] = Array.from({ length: count })
 
   let dataIdx = 0
-  const matchToleranceMs = (matchToleranceSec ?? intervalSec) * 1000
-
-  const filled: T[] = timePoints.map((t) => {
-    let found: T | undefined
-
-    // 跳过太旧的数据点
-    while (
-      dataIdx < timedData.length
-      && timedData[dataIdx]!.timeMs < t - matchToleranceMs
-    ) {
+  const timedLen = timedData.length
+  for (let i = 0, t = start; i < count; i++, t += interval) {
+    const minAcceptable = t - matchToleranceMs
+    while (dataIdx < timedLen && timedData[dataIdx]!.timeMs < minAcceptable)
       dataIdx++
-    }
 
     const currentData = timedData[dataIdx]
-    // 检查当前数据点是否在容差范围内
-    if (
-      currentData
-      && Math.abs(currentData.timeMs - t) <= matchToleranceMs
-    ) {
-      found = currentData.item
-    }
-
-    if (found) {
-      // 找到则使用，但对齐时间到网格
-      return { ...found, time: dayjs(t).toISOString() }
-    }
-
-    // 未找到则插入空值模板
-    return { ...nullTemplate, time: dayjs(t).toISOString() } as T
-  })
+    const iso = new Date(t).toISOString()
+    if (currentData && Math.abs(currentData.timeMs - t) <= matchToleranceMs)
+      filled[i] = { ...currentData.item, time: iso }
+    else
+      filled[i] = { ...nullTemplate, time: iso } as T
+  }
 
   return filled
 }
 
 /**
- * 线性插值填充
- * 在相邻两个有效点之间，用线性插值填充中间的 null 值
- * - 仅在"两个端点都存在且为数值"时进行插值
- * - 可通过 maxGapMs 控制最大可插值的时间跨度
+ * 线性插值填充相邻有效点之间的 null 值
  */
 export function interpolateNullsLinear(
   rows: AnyRecord[],
@@ -166,108 +119,76 @@ export function interpolateNullsLinear(
   options?:
     | number
     | {
-      /** 统一的最大插值跨度 */
       maxGapMs?: number
-      /** 若未提供 maxGapMs，则以典型间隔 * 该倍数作为最大插值跨度 */
       maxGapMultiplier?: number
-      /** 统一的下限与上限（用于钳制） */
       minCapMs?: number
       maxCapMs?: number
     },
 ): AnyRecord[] {
-  if (!rows || rows.length === 0 || !keys.length)
+  const rowCount = rows?.length ?? 0
+  if (rowCount === 0 || !keys.length)
     return rows
 
-  const times = rows.map(r =>
-    dayjs(r.time ?? r.updated_at ?? '').valueOf(),
-  )
-  const out: AnyRecord[] = rows.map(r => ({ ...r }))
+  const times = new Float64Array(rowCount)
+  const out: AnyRecord[] = Array.from({ length: rowCount })
+  for (let i = 0; i < rowCount; i++) {
+    const r = rows[i]
+    times[i] = r ? parseIsoTimeMs(r.time ?? r.updated_at) : Number.NaN
+    out[i] = r ? { ...r } : {}
+  }
 
-  // 解析配置
-  const opts
-    = typeof options === 'number'
-      ? { maxGapMs: options }
-      : options || {}
+  const opts = typeof options === 'number' ? { maxGapMs: options } : (options ?? {})
   const maxGapMsUnified = opts.maxGapMs
   const multiplier = opts.maxGapMultiplier ?? 6
-  const minCap = opts.minCapMs ?? 2 * 60_000 // 2min
-  const maxCap = opts.maxCapMs ?? 30 * 60_000 // 30min
-
-  const clamp = (v: number, lo: number, hi: number) =>
-    Math.max(lo, Math.min(hi, v))
+  const minCap = opts.minCapMs ?? 2 * 60_000
+  const maxCap = opts.maxCapMs ?? 30 * 60_000
 
   for (const key of keys) {
-    // 收集该列的有效点索引
     const validIdx: number[] = []
-    for (let i = 0; i < rows.length; i++) {
+    for (let i = 0; i < rowCount; i++) {
       const v = rows[i]?.[key]
       if (typeof v === 'number' && Number.isFinite(v))
         validIdx.push(i)
     }
-
     if (validIdx.length < 2)
       continue
 
-    // 计算该列的"典型间隔"（使用中位数）
     let perKeyMaxGap = maxGapMsUnified
     if (perKeyMaxGap === undefined) {
       const gaps: number[] = []
       for (let s = 0; s < validIdx.length - 1; s++) {
-        const i0 = validIdx[s]
-        const i1 = validIdx[s + 1]
-        if (i0 === undefined || i1 === undefined)
-          continue
-        const t0 = times[i0]
-        const t1 = times[i1]
-        if (t0 !== undefined && t1 !== undefined && Number.isFinite(t0) && Number.isFinite(t1) && t1 > t0) {
+        const t0 = times[validIdx[s]!]!
+        const t1 = times[validIdx[s + 1]!]!
+        if (Number.isFinite(t0) && Number.isFinite(t1) && t1 > t0)
           gaps.push(t1 - t0)
-        }
       }
-      if (gaps.length === 0)
+      if (!gaps.length)
         continue
       gaps.sort((a, b) => a - b)
-      const median = gaps[Math.floor(gaps.length / 2)]
-      if (median === undefined)
-        continue
-      perKeyMaxGap = clamp(median * multiplier, minCap, maxCap)
+      const median = gaps[Math.floor(gaps.length / 2)]!
+      perKeyMaxGap = Math.max(minCap, Math.min(maxCap, median * multiplier))
     }
 
-    // 相邻有效点之间做线性插值
     for (let s = 0; s < validIdx.length - 1; s++) {
-      const i0 = validIdx[s]
-      const i1 = validIdx[s + 1]
-      if (i0 === undefined || i1 === undefined)
+      const i0 = validIdx[s]!
+      const i1 = validIdx[s + 1]!
+      if (i1 <= i0 + 1)
         continue
-
-      const t0 = times[i0]
-      const t1 = times[i1]
-      if (t0 === undefined || t1 === undefined)
-        continue
-
-      const row0 = rows[i0]
-      const row1 = rows[i1]
-      if (!row0 || !row1)
-        continue
-
-      const v0 = row0[key]
-      const v1 = row1[key]
-
+      const t0 = times[i0]!
+      const t1 = times[i1]!
       if (!Number.isFinite(t0) || !Number.isFinite(t1) || t1 <= t0)
         continue
-      if (typeof v0 !== 'number' || typeof v1 !== 'number')
+      const span = t1 - t0
+      if (perKeyMaxGap && span > perKeyMaxGap)
         continue
-      if (perKeyMaxGap && t1 - t0 > perKeyMaxGap)
-        continue // 间隔太大，保持空洞
 
+      const v0 = rows[i0]![key] as number
+      const v1 = rows[i1]![key] as number
+      const dv = v1 - v0
       for (let j = i0 + 1; j < i1; j++) {
-        const tj = times[j]
-        if (tj === undefined)
-          continue
-        const ratio = (tj - t0) / (t1 - t0)
         const outRow = out[j]
-        if (outRow) {
-          outRow[key] = v0 + (v1 - v0) * ratio
-        }
+        if (outRow)
+          outRow[key] = v0 + dv * ((times[j]! - t0) / span)
       }
     }
   }
@@ -276,14 +197,7 @@ export function interpolateNullsLinear(
 }
 
 /**
- * EWMA（指数加权移动平均）峰值裁剪
- * 使用指数加权移动平均算法平滑数据，同时检测并过滤突变值，填充 null/undefined 值
- *
- * @param data 输入数据数组
- * @param keys 需要处理的数值属性名数组
- * @param alpha 平滑因子
- * @param windowSize 突变检测窗口大小
- * @param spikeThreshold 突变阈值
+ * EWMA 峰值裁剪：O(N) 滑动窗口突变检测 + 就地 EWMA 平滑
  */
 export function cutPeakValues(
   data: AnyRecord[],
@@ -292,82 +206,100 @@ export function cutPeakValues(
   windowSize: number = 15,
   spikeThreshold: number = 0.3,
 ): AnyRecord[] {
-  if (!data || data.length === 0)
+  const n = data?.length ?? 0
+  if (n === 0)
     return data
 
-  const result: AnyRecord[] = [...data]
+  const out: AnyRecord[] = Array.from({ length: n })
+  for (let i = 0; i < n; i++) {
+    const row = data[i]
+    out[i] = row ? { ...row } : {}
+  }
+
   const halfWindow = Math.floor(windowSize / 2)
+  const vals = new Float64Array(n)
+  const present = new Uint8Array(n)
+  const oneMinusAlpha = 1 - alpha
 
   for (const key of keys) {
-    // 第一步：检测并移除突变值
-    for (let i = 0; i < result.length; i++) {
-      const currentRow = result[i]
-      if (!currentRow)
-        continue
-      const currentValue = currentRow[key]
+    for (let i = 0; i < n; i++) {
+      const v = out[i]?.[key]
+      if (typeof v === 'number') {
+        vals[i] = v
+        present[i] = 1
+      }
+      else {
+        vals[i] = 0
+        present[i] = 0
+      }
+    }
 
-      if (currentValue != null && typeof currentValue === 'number') {
-        const neighborValues: number[] = []
+    // 第一步：O(N) 滑动窗口检测并移除突变值（保持与原左到右就地更新一致）
+    let winSum = 0
+    let winCount = 0
+    const initEnd = Math.min(n - 1, halfWindow)
+    for (let j = 0; j <= initEnd; j++) {
+      if (present[j]) {
+        winSum += vals[j]!
+        winCount++
+      }
+    }
 
-        // 收集窗口范围内的邻近有效值
-        for (
-          let j = Math.max(0, i - halfWindow);
-          j <= Math.min(result.length - 1, i + halfWindow);
-          j++
-        ) {
-          if (j === i)
-            continue
-          const neighborRow = result[j]
-          if (!neighborRow)
-            continue
-          const neighbor = neighborRow[key]
-          if (neighbor != null && typeof neighbor === 'number') {
-            neighborValues.push(neighbor)
-          }
+    for (let i = 0; i < n; i++) {
+      if (i > 0) {
+        const dropIdx = i - halfWindow - 1
+        if (dropIdx >= 0 && present[dropIdx]) {
+          winSum -= vals[dropIdx]!
+          winCount--
+          if (winCount === 0)
+            winSum = 0
         }
+        const addIdx = i + halfWindow
+        if (addIdx < n && present[addIdx]) {
+          winSum += vals[addIdx]!
+          winCount++
+        }
+      }
 
-        // 如果有足够的邻近值进行突变检测
-        if (neighborValues.length >= 2) {
-          const neighborSum = neighborValues.reduce((sum, val) => sum + val, 0)
-          const neighborMean = neighborValues.length > 0 ? neighborSum / neighborValues.length : 0
+      if (!present[i])
+        continue
 
-          // 检测突变
-          if (neighborMean > 0) {
-            const relativeChange = Math.abs(currentValue - neighborMean) / neighborMean
-            if (relativeChange > spikeThreshold) {
-              result[i] = { ...currentRow, [key]: null }
-            }
-          }
-          else if (Math.abs(currentValue) > 10) {
-            result[i] = { ...currentRow, [key]: null }
-          }
+      const v = vals[i]!
+      const neighborCount = winCount - 1
+      if (neighborCount >= 2) {
+        const neighborMean = (winSum - v) / neighborCount
+        const isSpike = neighborMean > 0
+          ? Math.abs(v - neighborMean) / neighborMean > spikeThreshold
+          : Math.abs(v) > 10
+        if (isSpike) {
+          present[i] = 0
+          winSum -= v
+          winCount--
+          if (winCount === 0)
+            winSum = 0
         }
       }
     }
 
-    // 第二步：使用 EWMA 平滑和填充
+    // 第二步：就地 EWMA 平滑与填充
     let ewma: number | null = null
-
-    for (let i = 0; i < result.length; i++) {
-      const row = result[i]
+    for (let i = 0; i < n; i++) {
+      const row = out[i]
       if (!row)
         continue
-      const currentValue = row[key]
-
-      if (currentValue != null && typeof currentValue === 'number') {
-        if (ewma === null) {
-          ewma = currentValue
-        }
-        else {
-          ewma = alpha * currentValue + (1 - alpha) * ewma
-        }
-        result[i] = { ...row, [key]: ewma }
+      if (present[i]) {
+        const v = vals[i]!
+        ewma = ewma === null ? v : alpha * v + oneMinusAlpha * ewma
+        row[key] = ewma
       }
       else if (ewma !== null) {
-        result[i] = { ...row, [key]: ewma }
+        row[key] = ewma
+      }
+      else if (row[key] != null) {
+        row[key] = null
       }
     }
   }
 
-  return result
+  return out
 }

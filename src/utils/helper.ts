@@ -315,3 +315,63 @@ export function formatRelativeTime(timestamp: string | Date | undefined): string
     return `${months} 个月前`
   return `${Math.floor(months / 12)} 年前`
 }
+
+/**
+ * 纯整数快速解析 ISO-8601 UTC 时间戳（YYYY-MM-DDTHH:mm:ss(.sss)?Z）；
+ * 非标准或带时区偏移的字符串自动回落原生 Date.parse。
+ */
+export function parseIsoTimeMs(raw: string | undefined): number {
+  if (!raw)
+    return Number.NaN
+  const len = raw.length
+  if (
+    len >= 20
+    && raw.charCodeAt(4) === 45
+    && raw.charCodeAt(7) === 45
+    && raw.charCodeAt(10) === 84
+    && raw.charCodeAt(13) === 58
+    && raw.charCodeAt(16) === 58
+    && raw.charCodeAt(len - 1) === 90
+  ) {
+    const y = (raw.charCodeAt(0) - 48) * 1000
+      + (raw.charCodeAt(1) - 48) * 100
+      + (raw.charCodeAt(2) - 48) * 10
+      + (raw.charCodeAt(3) - 48)
+    const m = (raw.charCodeAt(5) - 48) * 10 + (raw.charCodeAt(6) - 48)
+    const d = (raw.charCodeAt(8) - 48) * 10 + (raw.charCodeAt(9) - 48)
+    const hh = (raw.charCodeAt(11) - 48) * 10 + (raw.charCodeAt(12) - 48)
+    const mm = (raw.charCodeAt(14) - 48) * 10 + (raw.charCodeAt(15) - 48)
+    const ss = (raw.charCodeAt(17) - 48) * 10 + (raw.charCodeAt(18) - 48)
+    let ms = 0
+    if (len > 20) {
+      if (raw.charCodeAt(19) !== 46)
+        return Date.parse(raw)
+      const fracLen = len - 21
+      if (fracLen < 1)
+        return Date.parse(raw)
+      const d1 = raw.charCodeAt(20) - 48
+      const d2 = fracLen >= 2 ? raw.charCodeAt(21) - 48 : 0
+      const d3 = fracLen >= 3 ? raw.charCodeAt(22) - 48 : 0
+      if (d1 < 0 || d1 > 9 || d2 < 0 || d2 > 9 || d3 < 0 || d3 > 9)
+        return Date.parse(raw)
+      ms = d1 * 100 + d2 * 10 + d3
+    }
+    if (
+      y >= 1970 && y <= 9999
+      && m >= 1 && m <= 12
+      && d >= 1 && d <= 31
+      && hh >= 0 && hh <= 23
+      && mm >= 0 && mm <= 59
+      && ss >= 0 && ss <= 59
+    ) {
+      const adjY = m <= 2 ? y - 1 : y
+      const era = Math.floor(adjY / 400)
+      const yoe = adjY - era * 400
+      const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1
+      const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy
+      const days = era * 146097 + doe - 719468
+      return days * 86_400_000 + hh * 3_600_000 + mm * 60_000 + ss * 1000 + ms
+    }
+  }
+  return Date.parse(raw)
+}
