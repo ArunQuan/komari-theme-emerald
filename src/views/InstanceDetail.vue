@@ -346,7 +346,7 @@ const trafficProgressStyle = computed(() => ({
 
     <template v-else>
       <div class="px-4 flex gap-4 items-center">
-        <Button variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background" :aria-label="t('common.backHome')" @click="router.push('/')">
+        <Button variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background ring-1 ring-glass-border" :aria-label="t('common.backHome')" @click="router.push('/')">
           <Icon icon="tabler:arrow-left" :width="16" :height="16" />
         </Button>
         <div class="text-lg font-bold flex gap-2 items-center">
@@ -364,14 +364,14 @@ const trafficProgressStyle = computed(() => ({
             {{ currentIndex + 1 }} / {{ orderedNodes.length }}
           </span>
           <Button
-            variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background"
+            variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background ring-1 ring-glass-border"
             :disabled="!prevNode" :title="prevNode ? t('detail.prevNode', { name: prevNode.name }) : t('detail.firstNode')"
             @click="switchNode(prevNode)"
           >
             <Icon icon="tabler:chevron-left" :width="16" :height="16" />
           </Button>
           <Button
-            variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background"
+            variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background ring-1 ring-glass-border"
             :disabled="!nextNode" :title="nextNode ? t('detail.nextNode', { name: nextNode.name }) : t('detail.lastNode')"
             @click="switchNode(nextNode)"
           >
@@ -383,7 +383,7 @@ const trafficProgressStyle = computed(() => ({
       <div class="px-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <CardX
           v-for="item in metricCards" :key="item.key" hoverable size="small"
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur"
           content-class="h-full !p-3"
         >
           <div class="flex h-full min-h-10 md:min-h-18 flex-col justify-between gap-3">
@@ -412,12 +412,12 @@ const trafficProgressStyle = computed(() => ({
       <div class="px-4 gap-4 grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-4">
         <CardX
           :title="t('detail.hardwareInfo')" size="small"
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur"
         >
           <div class="gap-3 grid grid-cols-3">
             <div
               v-for="(item, index) in hardwareInfo" :key="item.key"
-              class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 p-2" :class="!index && 'col-span-3'"
+              class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 ring-1 ring-border/45 dark:ring-white/[0.09] p-2" :class="!index && 'col-span-3'"
             >
               <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
                 <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" class="shrink-0" />
@@ -430,12 +430,12 @@ const trafficProgressStyle = computed(() => ({
 
         <CardX
           :title="t('detail.systemInfo')" size="small"
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur"
         >
           <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
             <div
               v-for="item in systemInfo" :key="item.key"
-              class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 p-2"
+              class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 ring-1 ring-border/45 dark:ring-white/[0.09] p-2"
             >
               <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
                 <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" class="shrink-0" />
@@ -456,12 +456,12 @@ const trafficProgressStyle = computed(() => ({
 
         <CardX
           :title="t('detail.storageInfo')" size="small"
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur"
         >
           <div class="gap-3 grid grid-cols-3">
             <div
               v-for="item in storageInfo" :key="item.key"
-              class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 p-2"
+              class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 ring-1 ring-border/45 dark:ring-white/[0.09] p-2"
             >
               <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
                 <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" class="shrink-0" />
@@ -474,11 +474,11 @@ const trafficProgressStyle = computed(() => ({
 
         <CardX
           :title="t('detail.networkInfo')" size="small"
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur"
           content-class="pt-0"
         >
           <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
-            <div class="relative min-w-0 overflow-hidden rounded-sm bg-slate-500/5 p-2">
+            <div class="relative min-w-0 overflow-hidden rounded-sm bg-slate-500/5 ring-1 ring-border/45 dark:ring-white/[0.09] p-2">
               <div
                 v-if="hasTrafficLimit"
                 class="absolute inset-y-0 left-0 rounded-sm bg-primary/10 pointer-events-none transition-[width] duration-300 ease-out"
@@ -497,7 +497,7 @@ const trafficProgressStyle = computed(() => ({
                 </span>
               </div>
             </div>
-            <div class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 p-2 tabular-nums">
+            <div class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 ring-1 ring-border/45 dark:ring-white/[0.09] p-2 tabular-nums">
               <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
                 <Icon icon="tabler:gauge" :width="14" :height="14" class="shrink-0" />
                 <span class="text-xs truncate">{{ t('detail.networkSpeed') }}</span>

@@ -93,7 +93,7 @@ const sitename = computed(() => appStore.publicSettings?.sitename || 'Komari Mon
 <template>
   <div
     class="transition-all duration-200 top-0 sticky z-30 border-b border-transparent"
-    :class="isScrolled ? '!border-slate-500/15 bg-background/80 shadow-xs backdrop-blur-xl backdrop-saturate-150' : 'bg-transparent'"
+    :class="isScrolled ? '!border-glass-border-strong bg-background/80 shadow-xs backdrop-blur-xl backdrop-saturate-150' : 'bg-transparent'"
   >
     <div class="px-4 flex-between gap-2 h-14 transition-[max-width] duration-200" :class="appStore.containerWidthClass">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer" @click="router.push('/')">

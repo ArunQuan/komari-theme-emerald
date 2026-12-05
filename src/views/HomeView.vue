@@ -218,7 +218,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
 <template>
   <div class="home-view">
     <div v-if="appStore.alertEnabled && appStore.alertContent" class="alert px-4">
-      <Alert class="border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-foreground/[0.06] shadow-sm">
+      <Alert class="border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-glass-border shadow-sm">
         <AlertTitle v-if="appStore.alertTitle">
           {{ appStore.alertTitle }}
         </AlertTitle>
@@ -242,7 +242,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
         <Tabs v-model="appStore.nodeSelectedGroup" class="w-full flex-col gap-4">
           <div class="flex gap-2 items-center flex-nowrap">
             <div class="tabs-scroll min-w-0 flex-1 overflow-x-auto rounded-sm pointer-events-none">
-              <TabsList class="w-max h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-foreground/[0.06] shadow-sm pointer-events-auto">
+              <TabsList class="w-max h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-glass-border shadow-sm pointer-events-auto">
                 <TabsTrigger
                   v-for="g in allTabs" :key="g.name" :value="g.name"
                   class="h-6.5 flex-none shrink-0 text-xs border-none data-[state=active]:text-emerald-600 dark:data-[state=active]:text-emerald-400 shadow-none rounded-sm"
@@ -255,7 +255,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
             <div class="search flex gap-2 items-center shrink-0 pointer-events-auto">
               <Button
                 variant="outline" size="icon" :aria-label="t('home.cardView')" :title="t('home.cardView')"
-                class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-foreground/[0.06]"
+                class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover"
                 :class="[appStore.nodeViewMode === 'card' ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
                 @click="appStore.nodeViewMode = 'card'"
               >
@@ -263,7 +263,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
               </Button>
               <Button
                 variant="outline" size="icon" :aria-label="t('home.listView')" :title="t('home.listView')"
-                class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-foreground/[0.06]"
+                class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover"
                 :class="[appStore.nodeViewMode === 'list' ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
                 @click="appStore.nodeViewMode = 'list'"
               >
@@ -274,7 +274,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
                 variant="outline" size="icon"
                 :aria-label="appStore.cardDensity === 'compact' ? t('home.densityComfortable') : t('home.densityCompact')"
                 :title="appStore.cardDensity === 'compact' ? t('home.densityComfortable') : t('home.densityCompact')"
-                class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-foreground/[0.06]"
+                class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover"
                 :class="[appStore.cardDensity === 'compact' ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
                 @click="appStore.toggleCardDensity()"
               >
@@ -284,7 +284,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
                 variant="outline" size="icon"
                 :aria-label="pageWidthLabel"
                 :title="pageWidthLabel"
-                class="hidden lg:inline-flex w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-foreground/[0.06]"
+                class="hidden lg:inline-flex w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover"
                 :class="[appStore.pageWidthMode !== 'standard' ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
                 @click="appStore.cyclePageWidthMode()"
               >
@@ -292,7 +292,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
               </Button>
               <Button
                 variant="outline" size="icon" :aria-label="t('home.searchNodes')" :title="t('home.searchNodes')"
-                class="sm:hidden w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-foreground/[0.06]"
+                class="sm:hidden w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover"
                 :class="[(mobileSearchOpen || appStore.nodeSearchText) ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
                 @click="toggleMobileSearch"
               >
@@ -301,7 +301,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
               <div class="hidden sm:block relative shrink-0 h-8">
                 <Input
                   v-model="appStore.nodeSearchText" :placeholder="t('home.searchPlaceholder')"
-                  class="transition-all duration-200 placeholder:text-transparent border-none shadow-none w-8 h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-foreground/[0.06] hover:!bg-background/60 focus:w-48 md:focus:w-56 focus:pl-7.5 focus:pr-7 focus:placeholder:text-muted-foreground focus:!bg-background/60 focus:ring-foreground/[0.1]"
+                  class="transition-all duration-200 placeholder:text-transparent border-none shadow-none w-8 h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-glass-border hover:!bg-background/60 focus:w-48 md:focus:w-56 focus:pl-7.5 focus:pr-7 focus:placeholder:text-muted-foreground focus:!bg-background/60 focus:ring-glass-border-hover"
                   :class="[appStore.nodeSearchText ? '!w-48 md:!w-56 !pl-7.5 !pr-7 !bg-background/60' : '']"
                 />
                 <Icon
@@ -326,7 +326,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
           >
             <Input
               v-model="appStore.nodeSearchText" :placeholder="t('home.searchPlaceholder')"
-              class="w-full h-8 pl-7.5 pr-7 border-none shadow-none backdrop-blur-xl backdrop-saturate-150 bg-background/55 rounded-lg ring-1 ring-foreground/[0.08] focus:!bg-background/70"
+              class="w-full h-8 pl-7.5 pr-7 border-none shadow-none backdrop-blur-xl backdrop-saturate-150 bg-background/55 rounded-lg ring-1 ring-glass-border-strong focus:!bg-background/70"
             />
             <Icon
               icon="tabler:search" :width="14" :height="14"
@@ -344,7 +344,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
           <div v-if="appStore.nodeViewMode === 'card'" class="sort-chips flex gap-1 overflow-x-auto -mt-1 pointer-events-auto">
             <button
               v-for="opt in NODE_SORT_OPTIONS" :key="opt.key" type="button"
-              class="shrink-0 h-6 px-2 rounded-md text-[11px] backdrop-blur-xl bg-background/40 ring-1 ring-foreground/[0.06] transition-colors hover:bg-background/60"
+              class="shrink-0 h-6 px-2 rounded-md text-[11px] backdrop-blur-xl bg-background/40 ring-1 ring-glass-border transition-colors hover:bg-background/60 hover:ring-glass-border-hover"
               :class="[cardSortKey === opt.key ? 'text-emerald-600 dark:text-emerald-400 bg-background/70' : 'text-muted-foreground']"
               @click="handleCardSort(opt.key)"
             >

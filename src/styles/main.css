@@ -34,6 +34,9 @@
   --border: oklch(0.92 0.004 286.32);
   --input: oklch(0.92 0.004 286.32);
   --ring: oklch(0.705 0.015 286.067);
+  --glass-border: oklch(0.141 0.005 285.823 / 8%);
+  --glass-border-strong: oklch(0.141 0.005 285.823 / 11%);
+  --glass-border-hover: oklch(0.141 0.005 285.823 / 18%);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -66,9 +69,12 @@
   --success-foreground: oklch(0.141 0.005 285.823);
   --info: oklch(0.68 0.13 230);
   --info-foreground: oklch(0.141 0.005 285.823);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --border: oklch(1 0 0 / 18%);
+  --input: oklch(1 0 0 / 22%);
   --ring: oklch(0.552 0.016 285.938);
+  --glass-border: oklch(1 0 0 / 16%);
+  --glass-border-strong: oklch(1 0 0 / 21%);
+  --glass-border-hover: oklch(1 0 0 / 32%);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -102,6 +108,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-glass-border: var(--glass-border);
+  --color-glass-border-strong: var(--glass-border-strong);
+  --color-glass-border-hover: var(--glass-border-hover);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

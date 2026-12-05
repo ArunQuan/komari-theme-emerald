@@ -315,7 +315,7 @@ function getRegionPillTitle(code: string): string {
 <template>
   <div
     ref="containerRef"
-    class="world-map-card relative w-full h-full overflow-hidden rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 ring-1 ring-foreground/[0.06] shadow-sm select-none"
+    class="world-map-card relative w-full h-full overflow-hidden rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 ring-1 ring-glass-border shadow-sm select-none"
   >
     <canvas
       ref="canvasRef"
@@ -326,10 +326,10 @@ function getRegionPillTitle(code: string): string {
 
     <!-- 四角极简折线角标 -->
     <div class="pointer-events-none absolute inset-0 z-10" aria-hidden="true">
-      <span class="absolute top-2 left-2 w-2.5 h-2.5 border-t border-l border-foreground/20 rounded-tl-[2px]" />
-      <span class="absolute top-2 right-2 w-2.5 h-2.5 border-t border-r border-foreground/20 rounded-tr-[2px]" />
-      <span class="absolute bottom-2 left-2 w-2.5 h-2.5 border-b border-l border-foreground/20 rounded-bl-[2px]" />
-      <span class="absolute bottom-2 right-2 w-2.5 h-2.5 border-b border-r border-foreground/20 rounded-br-[2px]" />
+      <span class="absolute top-2 left-2 w-2.5 h-2.5 border-t border-l border-foreground/25 dark:border-white/35 rounded-tl-[2px]" />
+      <span class="absolute top-2 right-2 w-2.5 h-2.5 border-t border-r border-foreground/25 dark:border-white/35 rounded-tr-[2px]" />
+      <span class="absolute bottom-2 left-2 w-2.5 h-2.5 border-b border-l border-foreground/25 dark:border-white/35 rounded-bl-[2px]" />
+      <span class="absolute bottom-2 right-2 w-2.5 h-2.5 border-b border-r border-foreground/25 dark:border-white/35 rounded-br-[2px]" />
     </div>
 
     <!-- 地区防重叠悬浮 HUD 网速胶囊 -->
@@ -345,8 +345,8 @@ function getRegionPillTitle(code: string): string {
             : healthFor(layout.code) !== 'online'
               ? 'ring-red-500/45 dark:ring-red-400/50'
               : hoveredCode === layout.code
-                ? 'ring-foreground/45 scale-105 bg-background/85'
-                : 'ring-foreground/12 hover:ring-foreground/35',
+                ? 'ring-foreground/45 dark:ring-white/55 scale-105 bg-background/85'
+                : 'ring-glass-border-strong hover:ring-glass-border-hover',
         ]"
         :style="{
           left: `${layout.labelX.toFixed(1)}px`,

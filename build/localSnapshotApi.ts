@@ -110,6 +110,7 @@ function buildFallbackDemoSnapshot(): LocalSnapshot {
       'demo-jp-1': { ...baseNode, uuid: 'demo-jp-1', name: 'Demo-JP', region: '🇯🇵' },
       'demo-uk-1': { ...baseNode, uuid: 'demo-uk-1', name: 'Demo-UK', region: '🇬🇧' },
       'demo-de-1': { ...baseNode, uuid: 'demo-de-1', name: 'Demo-DE', region: '🇩🇪' },
+      'demo-sg-1': { ...baseNode, uuid: 'demo-sg-1', name: 'Demo-SG', region: '🇸🇬' },
       'demo-hk-1': { ...baseNode, uuid: 'demo-hk-1', name: 'Demo-HK-Online', region: '🇭🇰' },
       'demo-hk-2': { ...baseNode, uuid: 'demo-hk-2', name: 'Demo-HK-Offline', region: '🇭🇰' },
     },
@@ -119,6 +120,7 @@ function buildFallbackDemoSnapshot(): LocalSnapshot {
       'demo-jp-1': makeStatus('demo-jp-1', true, 24_000, 76_000),
       'demo-uk-1': makeStatus('demo-uk-1', true, 54_000, 128_000),
       'demo-de-1': makeStatus('demo-de-1', true, 18_000, 42_000),
+      'demo-sg-1': makeStatus('demo-sg-1', true, 28_000, 58_000),
       'demo-hk-1': makeStatus('demo-hk-1', true, 12_000, 34_000),
       'demo-hk-2': makeStatus('demo-hk-2', false, 0, 0),
     },
@@ -196,9 +198,36 @@ export function localSnapshotApi(rootDir: string): Plugin {
               case 'common:getNodes':
                 result = snapshot.nodes ?? {}
                 break
-              case 'common:getNodesLatestStatus':
-                result = snapshot.statuses ?? {}
+              case 'common:getNodesLatestStatus': {
+                const rawStatuses = isRecord(snapshot.statuses) ? snapshot.statuses : {}
+                const t = Date.now() / 1000
+                const liveStatuses: Record<string, unknown> = {}
+                let idx = 0
+                for (const [uuid, value] of Object.entries(rawStatuses)) {
+                  idx += 1
+                  if (!isRecord(value) || value.online !== true) {
+                    liveStatuses[uuid] = value
+                    continue
+                  }
+                  // 仅在本地 dev 预览下对在线节点速率和 CPU 叠加轻微动态波动，便于直观验证前端错峰更新
+                  const phase = idx * 1.73
+                  const upWave = 1 + Math.sin(t * 0.42 + phase) * 0.24 + Math.cos(t * 0.91 + phase * 1.3) * 0.08
+                  const downWave = 1 + Math.cos(t * 0.37 + phase * 0.8) * 0.22 + Math.sin(t * 0.83 + phase) * 0.09
+                  const cpuWave = 1 + Math.sin(t * 0.29 + phase * 1.1) * 0.16
+                  const baseUp = Number(value.net_out ?? 0)
+                  const baseDown = Number(value.net_in ?? 0)
+                  const baseCpu = Number(value.cpu ?? 0)
+                  liveStatuses[uuid] = {
+                    ...value,
+                    time: new Date().toISOString(),
+                    cpu: Number(Math.max(0, Math.min(100, baseCpu * cpuWave)).toFixed(1)),
+                    net_out: Math.max(0, Math.round(baseUp * upWave)),
+                    net_in: Math.max(0, Math.round(baseDown * downWave)),
+                  }
+                }
+                result = liveStatuses
                 break
+              }
               case 'common:getNodeRecentStatus': {
                 const params = isRecord(request.params) ? request.params : {}
                 const uuid = typeof params.uuid === 'string' ? params.uuid : ''

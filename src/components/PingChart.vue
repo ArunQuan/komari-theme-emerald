@@ -712,7 +712,7 @@ onBeforeUnmount(() => {
     <!-- 时间选择器 -->
     <Tabs v-model="selectedView" class="w-full items-center">
       <div class="min-w-0 flex-1 overflow-x-auto rounded-sm pointer-events-auto">
-        <TabsList class="w-max h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-foreground/[0.06] shadow-sm">
+        <TabsList class="w-max h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-glass-border shadow-sm">
           <TabsTrigger
             v-for="view in availableViews" :key="view.key" :value="view.key"
             class="h-6.5 flex-none shrink-0 text-xs border-none data-[state=active]:text-emerald-600 dark:data-[state=active]:text-emerald-400 shadow-none rounded-sm"
@@ -724,14 +724,14 @@ onBeforeUnmount(() => {
       <div class="md:flex-1" />
       <div class="flex gap-2 items-center">
         <Button
-          variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-foreground/[0.06]"
+          variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-glass-border hover:ring-glass-border-hover"
           :class="selectedTaskIds.length === tasks.length ? 'shadow-[0_0_0_2px] shadow-emerald-500/15 text-emerald-600 dark:text-emerald-400' : ''"
           @click="showAllTasks"
         >
           {{ t('pingChart.selectAll') }}
         </Button>
         <Button
-          variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-foreground/[0.06]"
+          variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-glass-border hover:ring-glass-border-hover"
           :class="!selectedTaskIds.length && 'shadow-[0_0_0_2px] shadow-emerald-500/15 text-emerald-600 dark:text-emerald-400'"
           @click="hideAllTasks"
         >
@@ -757,7 +757,7 @@ onBeforeUnmount(() => {
         >
           <div
             v-for="task in latestValues" :key="task.id"
-            class="p-2 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 hover:ring-foreground/20 hover:shadow-md flex gap-3 cursor-pointer select-none transition-all items-center ring-1 ring-foreground/[0.06] glass-hover-blur"
+            class="p-2 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 hover:ring-glass-border-hover hover:shadow-md flex gap-3 cursor-pointer select-none transition-all items-center ring-1 ring-glass-border glass-hover-blur"
             :class="[!selectedTaskIds.includes(task.id) && 'opacity-35']"
             @click="toggleTask(task.id)"
           >
@@ -843,19 +843,19 @@ onBeforeUnmount(() => {
           <TooltipProvider>
             <div class="flex gap-2 items-center">
               <Button
-                variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-foreground/[0.06]"
+                variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-glass-border hover:ring-glass-border-hover"
                 :class="showDelay && 'shadow-[0_0_0_2px] shadow-emerald-500/15 text-emerald-600 dark:text-emerald-400'" @click="showDelay = !showDelay"
               >
                 {{ t('pingChart.delay') }}
               </Button>
               <Button
-                variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-foreground/[0.06]"
+                variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-glass-border hover:ring-glass-border-hover"
                 :class="showLoss && 'shadow-[0_0_0_2px] shadow-emerald-500/15 text-emerald-600 dark:text-emerald-400'" @click="showLoss = !showLoss"
               >
                 {{ t('pingChart.loss') }}
               </Button>
               <Button
-                variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-foreground/[0.06]"
+                variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-glass-border hover:ring-glass-border-hover"
                 :class="cutPeak && 'shadow-[0_0_0_2px] shadow-emerald-500/15 text-emerald-600 dark:text-emerald-400'" @click="cutPeak = !cutPeak"
               >
                 {{ t('pingChart.smoothPeak') }}
@@ -878,7 +878,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- 图表 -->
-        <div class="h-80 bg-background/40 backdrop-blur-xl backdrop-saturate-150 p-4 rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur">
+        <div class="h-80 bg-background/40 backdrop-blur-xl backdrop-saturate-150 p-4 rounded-lg ring-1 ring-glass-border shadow-sm glass-hover-blur">
           <VChart :option="pingChartOption" autoresize />
         </div>
       </template>

@@ -201,7 +201,7 @@ function filterByTag(tag: string) {
   <div v-if="isDesktop" class="overflow-x-auto overflow-y-hidden min-w-0 p-1 -m-1">
     <div class="min-w-fit w-full flex flex-col gap-1">
       <!-- 表头 -->
-      <div class="grid p-2 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-foreground/[0.06] shadow-sm gap-2" :style="gridStyle">
+      <div class="grid p-2 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-glass-border shadow-sm gap-2" :style="gridStyle">
         <div
           v-for="col in columns" :key="col.key"
           :class="[col.sortable ? 'cursor-pointer' : '', ['status', 'os'].includes(col.key) ? 'text-center' : 'text-left']"
@@ -223,8 +223,8 @@ function filterByTag(tag: string) {
         <div
           v-for="(node, index) in sortedNodes"
           :key="getRowTransitionKey(node)"
-          class="group flex flex-col relative h-14 justify-center px-2 cursor-pointer bg-background/30 rounded-lg backdrop-blur-xl shadow-[0_0_0_2px] shadow-transparent hover:shadow-slate-500/10 hover:bg-background/60 transition-all"
-          :class="[!node.online && '!shadow-red-600/10']"
+          class="group flex flex-col relative h-14 justify-center px-2 cursor-pointer bg-background/35 rounded-lg backdrop-blur-xl ring-1 ring-glass-border hover:ring-glass-border-hover hover:bg-background/60 transition-all"
+          :class="[!node.online && '!ring-rose-500/35 dark:!ring-rose-400/40']"
           :style="getRowTransitionStyle(index)"
           @click="handleClick(node)"
         >
@@ -274,7 +274,7 @@ function filterByTag(tag: string) {
                   </span>
                   <Badge
                     v-for="(tag, tagIndex) in getCustomTags(node)" :key="`tag-${tagIndex}`" variant="outline"
-                    class="!text-[10px] rounded text-muted-foreground border-muted-foreground/10 px-1 py-0 shrink-0 cursor-pointer transition-colors hover:text-foreground hover:border-muted-foreground/30"
+                    class="!text-[10px] rounded text-muted-foreground border-border/70 dark:border-white/[0.16] px-1 py-0 shrink-0 cursor-pointer transition-colors hover:text-foreground hover:border-glass-border-hover"
                     :title="t('node.filterByTag', { tag })"
                     @click.stop="filterByTag(tag)"
                   >
@@ -423,7 +423,7 @@ function filterByTag(tag: string) {
     <div class="sort-chips flex gap-1 overflow-x-auto">
       <button
         v-for="col in mobileSortOptions" :key="col.key" type="button"
-        class="shrink-0 h-6 px-2 rounded-md text-[11px] backdrop-blur-xl bg-background/40 ring-1 ring-foreground/[0.06] transition-colors"
+        class="shrink-0 h-6 px-2 rounded-md text-[11px] backdrop-blur-xl bg-background/40 ring-1 ring-glass-border hover:ring-glass-border-hover transition-colors"
         :class="[sortKey === col.key ? 'text-emerald-600 dark:text-emerald-400 bg-background/70' : 'text-muted-foreground']"
         @click="handleSort(col)"
       >
@@ -441,8 +441,8 @@ function filterByTag(tag: string) {
       <div
         v-for="(node, index) in sortedNodes"
         :key="getRowTransitionKey(node)"
-        class="relative p-2.5 cursor-pointer bg-background/30 rounded-lg backdrop-blur-xl shadow-[0_0_0_2px] shadow-transparent active:bg-background/60 transition-all"
-        :class="[!node.online && '!shadow-rose-600/10']"
+        class="relative p-2.5 cursor-pointer bg-background/35 rounded-lg backdrop-blur-xl ring-1 ring-glass-border active:bg-background/60 transition-all"
+        :class="[!node.online && '!ring-rose-500/35 dark:!ring-rose-400/40']"
         :style="getRowTransitionStyle(index)"
         @click="handleClick(node)"
       >
@@ -497,7 +497,7 @@ function filterByTag(tag: string) {
             </span>
             <Badge
               v-for="(tag, tagIndex) in getCustomTags(node)" :key="`tag-${tagIndex}`" variant="outline"
-              class="!text-[10px] rounded text-muted-foreground border-muted-foreground/10 px-1 py-0 shrink-0 cursor-pointer transition-colors hover:text-foreground hover:border-muted-foreground/30"
+              class="!text-[10px] rounded text-muted-foreground border-border/70 dark:border-white/[0.16] px-1 py-0 shrink-0 cursor-pointer transition-colors hover:text-foreground hover:border-glass-border-hover"
               :title="t('node.filterByTag', { tag })"
               @click.stop="filterByTag(tag)"
             >

@@ -190,12 +190,12 @@ const hasFinanceSummary = computed(() => Boolean(props.node.expired_at || priceT
 const expireStatus = computed(() => getExpireStatus(props.node.expired_at))
 const remainingPillClass = computed(() => {
   if (!props.node.expired_at)
-    return 'border-border/40 bg-muted/45'
+    return 'border-border/55 dark:border-white/[0.15] bg-muted/45'
   if (expireStatus.value === 'expired' || expireStatus.value === 'critical')
-    return 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+    return 'border-rose-500/35 bg-rose-500/10 text-rose-600 dark:text-rose-400'
   if (expireStatus.value === 'warning')
-    return 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-  return 'border-border/40 bg-muted/45'
+    return 'border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+  return 'border-border/55 dark:border-white/[0.15] bg-muted/45'
 })
 const trafficStatus = computed(() => showTrafficProgress(props.node) ? getStatus(trafficUsedPercentage.value) : 'success')
 const metricColumnCount = computed(() => Number(appStore.showNodeConnections) + 2)
@@ -313,8 +313,8 @@ function hasRegion(region: string | null | undefined): boolean {
   <CardX
     hoverable
     tabindex="0"
-    class="node-card w-full cursor-pointer backdrop-blur-xl backdrop-saturate-150 bg-background/45 border-none shadow-sm shadow-slate-900/[0.03] hover:bg-background/65 hover:shadow-md hover:shadow-slate-900/[0.06] transition-all duration-200 rounded-xl ring-1 ring-foreground/[0.08] glass-hover-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-    :class="[!props.node.online && '!shadow-rose-600/20']"
+    class="node-card w-full cursor-pointer backdrop-blur-xl backdrop-saturate-150 bg-background/45 border-none shadow-sm shadow-slate-900/[0.03] hover:bg-background/65 hover:shadow-md hover:shadow-slate-900/[0.06] transition-all duration-200 rounded-xl ring-1 ring-glass-border-strong hover:ring-glass-border-hover glass-hover-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+    :class="[!props.node.online && '!shadow-rose-600/20 !ring-rose-500/35 dark:!ring-rose-400/40']"
     :header-class="`max-md:px-3 max-md:py-2.5 ${isCompact ? 'md:px-3 md:py-2' : ''}`"
     :content-class="`max-md:p-3 max-md:pt-0 ${isCompact ? 'md:p-3 md:pt-0' : ''}`"
     @click="emit('click')"
@@ -365,9 +365,9 @@ function hasRegion(region: string | null | undefined): boolean {
           v-if="appStore.showNodeUptime || priceText || hasFinanceSummary"
           class="flex flex-wrap items-center gap-1 overflow-hidden text-[11px] text-muted-foreground leading-none"
         >
-          <span v-if="appStore.showNodeUptime" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/40 bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums">{{ formatOnlineTime(props.node.uptime ?? 0) }}</span>
-          <span v-if="priceText" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/40 bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums">{{ priceText }}</span>
-          <span v-if="hasFinanceSummary" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/40 bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums" :title="t('node.remainingValueTitle', { value: remainingValueText || '-' })">{{ remainingValueText || '-' }}</span>
+          <span v-if="appStore.showNodeUptime" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/55 dark:border-white/[0.15] bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums">{{ formatOnlineTime(props.node.uptime ?? 0) }}</span>
+          <span v-if="priceText" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/55 dark:border-white/[0.15] bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums">{{ priceText }}</span>
+          <span v-if="hasFinanceSummary" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/55 dark:border-white/[0.15] bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums" :title="t('node.remainingValueTitle', { value: remainingValueText || '-' })">{{ remainingValueText || '-' }}</span>
           <span v-if="hasFinanceSummary" class="inline-flex max-w-full shrink-0 truncate rounded-md border px-1.5 py-0.5 font-medium tabular-nums" :class="remainingPillClass" :title="remainingText">{{ remainingHeaderText }}</span>
         </div>
         <div class="relative flex flex-col gap-1.5">
@@ -449,7 +449,7 @@ function hasRegion(region: string | null | undefined): boolean {
             </div>
             <div class="grid gap-1.5" :style="{ gridTemplateColumns: `repeat(${metricColumnCount}, minmax(0, 1fr))` }">
               <div
-                class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/35"
+                class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/55 dark:ring-white/[0.13]"
                 :title="t('node.realtimeSpeed')"
               >
                 <div class="flex min-w-0 flex-col text-[11px] font-medium leading-4 tabular-nums">
@@ -464,7 +464,7 @@ function hasRegion(region: string | null | undefined): boolean {
                 </div>
               </div>
               <div
-                class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/35"
+                class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/55 dark:ring-white/[0.13]"
                 :title="t('node.totalTraffic')"
               >
                 <div class="flex min-w-0 flex-col text-[11px] font-medium leading-4 tabular-nums">
@@ -480,7 +480,7 @@ function hasRegion(region: string | null | undefined): boolean {
               </div>
               <div
                 v-if="appStore.showNodeConnections"
-                class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/35"
+                class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/55 dark:ring-white/[0.13]"
                 :title="t('node.connections')"
               >
                 <div class="text-[11px] leading-4 text-muted-foreground flex flex-col tabular-nums">
@@ -497,7 +497,7 @@ function hasRegion(region: string | null | undefined): boolean {
             </div>
             <div
               v-if="hasProviderPing"
-              class="rounded-md bg-slate-500/5 px-2 py-1.5 ring-1 ring-border/35 flex flex-col gap-1.5"
+              class="rounded-md bg-slate-500/5 px-2 py-1.5 ring-1 ring-border/55 dark:ring-white/[0.13] flex flex-col gap-1.5"
             >
               <div
                 v-for="(provider, providerIndex) in providerPings" :key="provider.key"
@@ -534,7 +534,7 @@ function hasRegion(region: string | null | undefined): boolean {
         <div v-if="customTags.length > 0" class="flex shrink-0 flex-wrap gap-1 items-center">
           <Badge
             v-for="(tag, index) in customTags" :key="index" variant="outline"
-            class="!text-[11px] rounded text-muted-foreground border-muted-foreground/10 px-1.5 cursor-pointer transition-colors hover:text-foreground hover:border-muted-foreground/30"
+            class="!text-[11px] rounded text-muted-foreground border-border/70 dark:border-white/[0.16] px-1.5 cursor-pointer transition-colors hover:text-foreground hover:border-glass-border-hover"
             :title="t('node.filterByTag', { tag })"
             @click.stop="filterByTag(tag)"
           >

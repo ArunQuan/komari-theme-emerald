@@ -1004,7 +1004,7 @@ onMounted(() => {
   <div class="flex flex-col gap-4">
     <!-- 时间选择器 -->
     <Tabs v-model="selectedView" class="w-full items-center">
-      <TabsList class="h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 pointer-events-auto rounded-lg ring-1 ring-foreground/[0.06] shadow-sm">
+      <TabsList class="h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 pointer-events-auto rounded-lg ring-1 ring-glass-border shadow-sm">
         <TabsTrigger
           v-for="view in availableViews" :key="view.key" :value="view.key"
           class="h-6.5 text-xs border-none data-[state=active]:text-emerald-600 dark:data-[state=active]:text-emerald-400 shadow-none rounded-sm"
@@ -1026,7 +1026,7 @@ onMounted(() => {
       <!-- 图表网格 -->
       <div v-else class="gap-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
         <!-- CPU 卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur">
+        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
           <template #header>
             <div class="flex items-center justify-between">
               <span class="text-base font-bold">CPU</span>
@@ -1043,7 +1043,7 @@ onMounted(() => {
         </CardX>
 
         <!-- 内存卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur">
+        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
           <template #header>
             <div class="flex items-center justify-between">
               <span class="text-base font-bold">{{ t('chart.memory') }}</span>
@@ -1069,7 +1069,7 @@ onMounted(() => {
         </CardX>
 
         <!-- 磁盘卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur">
+        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
           <template #header>
             <div class="flex items-center justify-between">
               <span class="text-base font-bold">{{ t('chart.disk') }}</span>
@@ -1094,7 +1094,7 @@ onMounted(() => {
         </CardX>
 
         <!-- 网络卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur">
+        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
           <template #header>
             <div class="flex items-center justify-between">
               <span class="text-base font-bold">{{ t('chart.network') }}</span>
@@ -1124,7 +1124,7 @@ onMounted(() => {
         </CardX>
 
         <!-- 连接数卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur">
+        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
           <template #header>
             <div class="flex items-center justify-between">
               <span class="text-base font-bold">{{ t('chart.connections') }}</span>
@@ -1141,7 +1141,7 @@ onMounted(() => {
         </CardX>
 
         <!-- 进程卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur">
+        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
           <template #header>
             <div class="flex items-center justify-between">
               <span class="text-base font-bold">{{ t('chart.process') }}</span>

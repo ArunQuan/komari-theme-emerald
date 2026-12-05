@@ -361,23 +361,30 @@ const useNodesStore = defineStore('nodes', () => {
   }
 
   /**
-   * 更新节点状态（实时更新）
+   * 批量写入指定节点状态（支持全量或错峰子集更新）
    */
-  function updateNodeStatuses(statuses: Record<string, NodeStatus>): void {
+  function updateNodeStatusBatch(entries: ReadonlyArray<readonly [string, NodeStatus]>): void {
     let onlineChanged = false
-    Object.entries(statuses).forEach(([uuid, status]) => {
+    for (const [uuid, status] of entries) {
       const node = nodeIndex.get(uuid)
       if (!node)
-        return
+        continue
 
       if (node.online !== status.online)
         onlineChanged = true
 
       applyStatus(node, status)
-    })
+    }
     // 节点上/下线时重新排序
     if (onlineChanged)
       sortNodesByWeight()
+  }
+
+  /**
+   * 更新节点状态（实时更新）
+   */
+  function updateNodeStatuses(statuses: Record<string, NodeStatus>): void {
+    updateNodeStatusBatch(Object.entries(statuses))
   }
 
   /**
@@ -447,6 +454,7 @@ const useNodesStore = defineStore('nodes', () => {
     nodesByUuid,
     // 方法
     initNodes,
+    updateNodeStatusBatch,
     updateNodeStatuses,
     updateNodeClients,
     sortNodesByWeight,

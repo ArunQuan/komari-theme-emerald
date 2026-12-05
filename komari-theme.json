@@ -2,7 +2,7 @@
   "name": "Komari Emerald Compact",
   "short": "KomariEmeraldCompact",
   "description": "An emerald theme for Komari",
-  "version": "0.3.15",
+  "version": "0.3.16",
   "author": "Riddle & Tokinx",
   "url": "https://github.com/ArunQuan/komari-theme-emerald",
   "preview": "preview.png",
@@ -92,7 +92,7 @@
         "name": "总览卡片选择",
         "type": "string",
         "default": "nodes,regions,memory,disk,finance,traffic,speedUp,speedDown",
-        "help": "自定义显示最多 8 个总览卡片，可选：nodes(节点状态), regions(地区分布), memory(内存), disk(硬盘), finance(剩余价值), traffic(累计流量), speedUp(实时上行), speedDown(实时下行), connections(连接数)。用英文逗号分隔"
+        "help": "第 1 行（节点状态/地区分布）、第 2 行（内存/硬盘）和第 4 行（实时上行/实时下行）位置固定；第 3 行左右 2 格支持自选（可选：finance 剩余价值、traffic 累计流量、connections 连接数，默认 finance,traffic，用英文逗号分隔）"
       },
       {
         "key": "nodeCardMinWidth",

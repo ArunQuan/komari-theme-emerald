@@ -40,6 +40,7 @@ class InitManager {
   private appStore: ReturnType<typeof useAppStore>
   private nodesStore: ReturnType<typeof useNodesStore>
   private pollTimer: ReturnType<typeof setInterval> | null = null
+  private staggerTimers: Array<ReturnType<typeof setTimeout>> = []
   private isPolling = false
   private isInitialized = false
   private lastClientsFetchedAt = 0
@@ -385,20 +386,116 @@ class InitManager {
       this.poll()
     }, this.getPollInterval())
 
-    // 页面重新可见时立即补一次轮询（poll 在 document.hidden 时会跳过）
+    // 页面重新可见时立即补一次轮询（poll 在 document.hidden 时会跳过），并同步落地避免延迟感
     if (!this.onVisibilityChange) {
       this.onVisibilityChange = () => {
         if (!document.hidden)
-          this.poll()
+          this.poll(true)
       }
       document.addEventListener('visibilitychange', this.onVisibilityChange)
     }
   }
 
   /**
+   * 清理尚未执行的错峰更新定时器，防止旧快照覆盖新数据或造成泄漏
+   */
+  private clearStaggerTimers(): void {
+    if (!this.staggerTimers.length)
+      return
+    for (const timer of this.staggerTimers)
+      clearTimeout(timer)
+    this.staggerTimers = []
+  }
+
+  /**
+   * 前端错峰写入节点状态：
+   * - 网络请求仍维持每轮仅 1 次，0 额外服务端负担；
+   * - 节点上下线状态变动立即落地，不延迟告警与排序；
+   * - 其余在线节点均匀打散至最多 6 个时间桶，在 0 ~ 1 秒内依次更新，
+   *   既让各节点速率独立自然跳动，也摊平了单帧集中重绘开销。
+   */
+  private applyStatusesStaggered(statuses: Record<string, NodeStatus>, immediate: boolean): void {
+    this.clearStaggerTimers()
+
+    const entries = Object.entries(statuses)
+    if (immediate || this.appStore.disablePageAnimation || entries.length <= 1) {
+      this.nodesStore.updateNodeStatusBatch(entries)
+      return
+    }
+
+    const immediateEntries: Array<[string, NodeStatus]> = []
+    const staggeredEntries: Array<[string, NodeStatus]> = []
+    const nodesByUuid = this.nodesStore.nodesByUuid
+
+    for (const entry of entries) {
+      const [uuid, status] = entry
+      const current = nodesByUuid.get(uuid)
+      if (!current || current.online !== status.online)
+        immediateEntries.push(entry)
+      else
+        staggeredEntries.push(entry)
+    }
+
+    if (immediateEntries.length)
+      this.nodesStore.updateNodeStatusBatch(immediateEntries)
+
+    if (staggeredEntries.length <= 1) {
+      if (staggeredEntries.length)
+        this.nodesStore.updateNodeStatusBatch(staggeredEntries)
+      return
+    }
+
+    // Fisher-Yates 轻量洗牌，避免每轮按固定顺序机械扫屏
+    for (let i = staggeredEntries.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const tmp = staggeredEntries[i]!
+      staggeredEntries[i] = staggeredEntries[j]!
+      staggeredEntries[j] = tmp
+    }
+
+    const pollInterval = this.getPollInterval()
+    const maxSpanMs = Math.min(1000, Math.floor(pollInterval * 0.65))
+    const maxBuckets = pollInterval <= 1500 ? 4 : 6
+    const bucketCount = Math.min(maxBuckets, staggeredEntries.length)
+
+    if (bucketCount <= 1 || maxSpanMs < 150) {
+      this.nodesStore.updateNodeStatusBatch(staggeredEntries)
+      return
+    }
+
+    const buckets: Array<Array<[string, NodeStatus]>> = []
+    for (let i = 0; i < bucketCount; i++)
+      buckets.push([])
+    staggeredEntries.forEach((entry, index) => {
+      buckets[index % bucketCount]!.push(entry)
+    })
+
+    // 第 0 桶同步立即落地，其余桶按错峰时间依次写入
+    if (buckets[0]?.length)
+      this.nodesStore.updateNodeStatusBatch(buckets[0])
+
+    const stepMs = maxSpanMs / (bucketCount - 1)
+    for (let i = 1; i < bucketCount; i++) {
+      const batch = buckets[i]
+      if (!batch?.length)
+        continue
+      const jitter = (Math.random() - 0.5) * Math.min(120, stepMs * 0.35)
+      const delayMs = Math.max(40, Math.min(maxSpanMs, Math.round(stepMs * i + jitter)))
+      const timer = setTimeout(() => {
+        const idx = this.staggerTimers.indexOf(timer)
+        if (idx !== -1)
+          this.staggerTimers.splice(idx, 1)
+        if (!document.hidden && this.pollTimer)
+          this.nodesStore.updateNodeStatusBatch(batch)
+      }, delayMs)
+      this.staggerTimers.push(timer)
+    }
+  }
+
+  /**
    * 执行轮询任务
    */
-  private async poll(): Promise<void> {
+  private async poll(immediate = false): Promise<void> {
     if (this.isPolling) {
       return
     }
@@ -432,8 +529,8 @@ class InitManager {
         this.lastClientsFetchedAt = now
       }
 
-      // 更新节点状态
-      this.nodesStore.updateNodeStatuses(statusesResult)
+      // 更新节点状态（常规轮询走前端错峰落地，切回前台时立即同步）
+      this.applyStatusesStaggered(statusesResult, immediate)
 
       // 连接恢复正常，重置错误状态
       this.appStore.connectionError = false
@@ -458,6 +555,7 @@ class InitManager {
    * 停止轮询
    */
   stopPolling(): void {
+    this.clearStaggerTimers()
     if (this.pollTimer) {
       clearInterval(this.pollTimer)
       this.pollTimer = null

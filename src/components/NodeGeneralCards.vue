@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
         <CardX
           v-if="cardType === 'nodes'"
           hoverable
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm rounded-lg transition-all glass-hover-blur"
           :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'memory'"
           hoverable
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm rounded-lg transition-all glass-hover-blur"
           :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
@@ -388,7 +388,7 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'disk'"
           hoverable
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm rounded-lg transition-all glass-hover-blur"
           :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
@@ -425,7 +425,7 @@ onBeforeUnmount(() => {
         >
           <CardX
             hoverable
-            class="group h-full cursor-pointer backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+            class="group h-full cursor-pointer backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm rounded-lg transition-all glass-hover-blur"
             content-class="h-full !p-3" @click="toggleFinanceCard"
           >
             <div class="flex h-full flex-col justify-between gap-1">
@@ -469,7 +469,7 @@ onBeforeUnmount(() => {
               >
                 <CardX
                   hoverable
-                  class="group bg-popover/90 rounded-lg shadow-xl border-none backdrop-blur-xl backdrop-saturate-150 ring-1 ring-foreground/[0.08] transition-all"
+                  class="group bg-popover/90 rounded-lg shadow-xl border-none backdrop-blur-xl backdrop-saturate-150 ring-1 ring-glass-border-strong transition-all"
                   content-class="!p-4" @click="openFinanceCard = false"
                 >
                   <div class="flex min-w-0 flex-col gap-3 overflow-x-hidden overflow-y-auto">
@@ -528,7 +528,7 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'traffic'"
           hoverable
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm rounded-lg transition-all glass-hover-blur"
           :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
@@ -566,7 +566,7 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'speedUp'"
           hoverable
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm rounded-lg transition-all glass-hover-blur"
           :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
@@ -595,7 +595,7 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'speedDown'"
           hoverable
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm rounded-lg transition-all glass-hover-blur"
           :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
@@ -626,7 +626,7 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'connections'"
           hoverable
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm rounded-lg transition-all glass-hover-blur"
           :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
@@ -662,7 +662,7 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'regions'"
           hoverable
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm rounded-lg transition-all glass-hover-blur"
           :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >

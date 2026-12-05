@@ -399,7 +399,7 @@ onMounted(async () => {
       tabindex="0"
       :aria-expanded="expand"
       :title="t('visitor.toggleTitle')"
-      class="pointer-events-auto cursor-pointer select-none bg-background/45 p-1.5 px-3 shadow-[-1px_-1px_0_background,0_0_16px_rgba(0,0,0,0.05)] backdrop-blur-xl backdrop-saturate-150 ring-1 ring-foreground/[0.08] transition-[border-radius,transform,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+      class="pointer-events-auto cursor-pointer select-none bg-background/45 p-1.5 px-3 shadow-[-1px_-1px_0_background,0_0_16px_rgba(0,0,0,0.05)] backdrop-blur-xl backdrop-saturate-150 ring-1 ring-glass-border-strong hover:ring-glass-border-hover transition-[border-radius,transform,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
       :class="[expand ? 'rounded-lg -translate-y-1 bg-background/60 shadow-[-1px_-1px_0_background,0_10px_28px_rgba(0,0,0,0.1)]' : 'rounded-xl hover:bg-background/55']"
       @click="expand = !expand"
       @keydown.enter.prevent="expand = !expand"
