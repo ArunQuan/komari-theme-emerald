@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useNodePingStats } from '@/composables/useNodePingStats'
 import { useAppStore } from '@/stores/app'
 import { formatDateTime } from '@/utils/helper'
+import { useI18n } from '@/utils/i18n'
 
 export type NodePingMetric = 'latency' | 'loss'
 
@@ -54,6 +55,7 @@ export function useNodePingDisplay(
   options: UseNodePingDisplayOptions = {},
 ) {
   const appStore = useAppStore()
+  const { t } = useI18n()
 
   const pingStatsEnabled = computed(() => {
     if (appStore.publicSettings?.record_enabled === false)
@@ -95,14 +97,12 @@ export function useNodePingDisplay(
 
   function buildEmptyPingBars(metric: NodePingMetric): NodePingBar[] {
     const tooltip = pingStats.loading.value
-      ? '加载中'
+      ? t('common.loading')
       : pingStats.error.value
-        ? '加载失败'
+        ? t('common.loadFailed')
         : !pingStatsEnabled.value
-            ? '未启用记录'
-            : metric === 'latency'
-              ? 'N/A'
-              : 'N/A'
+            ? t('ping.recordDisabled')
+            : 'N/A'
 
     return Array.from({ length: EMPTY_PING_BAR_COUNT }, (_, index) => ({
       key: `${metric}-empty-${index}`,
@@ -120,7 +120,7 @@ export function useNodePingDisplay(
     if (pingStats.hasData.value)
       return `${Math.round(pingStats.avgLatency.value)} ms`
     if (pingStats.loading.value)
-      return options.loadingDisplayText ?? '加载中'
+      return options.loadingDisplayText ?? t('common.loading')
     return options.emptyDisplayText ?? '-'
   })
 
@@ -128,7 +128,7 @@ export function useNodePingDisplay(
     if (pingStats.hasData.value)
       return `${pingStats.avgLoss.value.toFixed(1)}%`
     if (pingStats.loading.value)
-      return options.loadingDisplayText ?? '加载中'
+      return options.loadingDisplayText ?? t('common.loading')
     return options.emptyDisplayText ?? '-'
   })
 
@@ -138,7 +138,7 @@ export function useNodePingDisplay(
         return options.loadingPanelTooltipText?.latency ?? ''
       return options.emptyPanelTooltipText?.latency ?? ''
     }
-    return `平均延迟 ${Math.round(pingStats.avgLatency.value)} ms`
+    return t('ping.avgLatencyTooltip', { ms: Math.round(pingStats.avgLatency.value) })
   })
 
   const lossPanelTooltip = computed(() => {
@@ -149,9 +149,9 @@ export function useNodePingDisplay(
     }
 
     const volatility = pingStats.avgVolatility.value > 0
-      ? `，平均波动 ${pingStats.avgVolatility.value.toFixed(2)}`
+      ? t('ping.avgVolatilitySuffix', { volatility: pingStats.avgVolatility.value.toFixed(2) })
       : ''
-    return `平均丢包 ${pingStats.avgLoss.value.toFixed(1)}%${volatility}`
+    return `${t('ping.avgLossTooltip', { loss: pingStats.avgLoss.value.toFixed(1) })}${volatility}`
   })
 
   return {

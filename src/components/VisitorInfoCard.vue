@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { computed, onMounted, ref } from 'vue'
+import { useAppStore } from '@/stores/app'
+import { useI18n } from '@/utils/i18n'
+import { getRegionDisplayNameByCode } from '@/utils/regionHelper'
+
+type DeviceKey = 'desktop' | 'android' | 'iphone' | 'ipad' | 'tablet'
 
 interface VisitorGeoData {
   ip: string
-  isp: string
-  location: string
+  isp?: string
   countryCode: string
+  countryName?: string
+  cityOrRegion?: string
 }
 
 interface VisitorClientData {
-  device: string
-  browser: string
+  deviceKey: DeviceKey
+  browser: string | null
 }
 
 interface VisitorInfoRow {
@@ -32,19 +38,82 @@ const FIREFOX_VERSION_REGEX = /Firefox\/(\d+)/i
 const SAFARI_REGEX = /Safari/i
 const CHROME_REGEX = /Chrome/i
 
+const appStore = useAppStore()
+const { t } = useI18n()
+
 const loading = ref(true)
-const device = ref('检测中')
-const browser = ref('检测中')
-const ip = ref('获取中')
-const isp = ref('获取中')
-const location = ref('正在定位访客来源')
-const countryCode = ref('')
-const visitTime = ref(formatVisitTime(new Date()))
+const clientDetected = ref(false)
+const deviceKey = ref<DeviceKey>('desktop')
+const browserRaw = ref<string | null>(null)
+const geoData = ref<VisitorGeoData | null>(null)
+const geoLoaded = ref(false)
+const visitDate = ref(new Date())
 const flagVisible = ref(true)
 const expand = ref(false)
 
-const subtitle = computed(() => loading.value ? '检测中' : location.value || '网络访客')
+const countryCode = computed(() => (geoData.value?.countryCode || '').toUpperCase())
 const flagSrc = computed(() => countryCode.value ? `/images/flags/${countryCode.value}.svg` : '')
+
+const deviceText = computed(() => {
+  if (!clientDetected.value)
+    return t('visitor.detecting')
+  switch (deviceKey.value) {
+    case 'android':
+      return t('visitor.androidPhone')
+    case 'iphone':
+      return 'iPhone'
+    case 'ipad':
+      return 'iPad'
+    case 'tablet':
+      return t('visitor.tablet')
+    case 'desktop':
+    default:
+      return t('visitor.desktop')
+  }
+})
+
+const browserText = computed(() => {
+  if (!clientDetected.value)
+    return t('visitor.detecting')
+  return browserRaw.value ?? t('visitor.unknownBrowser')
+})
+
+const ipText = computed(() => {
+  if (!geoLoaded.value)
+    return t('visitor.fetching')
+  return geoData.value?.ip || t('visitor.ipUnavailable')
+})
+
+const ispText = computed(() => {
+  if (!geoLoaded.value)
+    return t('visitor.fetching')
+  if (!geoData.value)
+    return t('visitor.networkUnavailable')
+  return geoData.value.isp || t('visitor.unknownIsp')
+})
+
+const locationText = computed(() => {
+  if (!geoLoaded.value)
+    return t('visitor.locating')
+  if (!geoData.value)
+    return t('visitor.networkVisitor')
+  const lang = appStore.lang === 'zh-CN' ? 'zh' : 'en'
+  const country = countryCode.value
+    ? getRegionDisplayNameByCode(countryCode.value, lang) || geoData.value.countryName || ''
+    : geoData.value.countryName || ''
+  return [country, geoData.value.cityOrRegion].filter(Boolean).join(' · ') || t('visitor.unknownLocation')
+})
+
+const subtitle = computed(() => loading.value ? t('visitor.detecting') : locationText.value || t('visitor.networkVisitor'))
+
+const visitTime = computed(() => new Intl.DateTimeFormat(appStore.lang, {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+}).format(visitDate.value))
 
 const visitorRows = computed<VisitorInfoRow[]>(() => [
   {
@@ -52,21 +121,21 @@ const visitorRows = computed<VisitorInfoRow[]>(() => [
     icon: 'tabler:world-pin',
   },
   {
-    value: ip.value,
+    value: ipText.value,
     icon: 'tabler:brand-socket-io',
   },
   {
-    value: isp.value,
+    value: ispText.value,
     icon: 'tabler:building-skyscraper',
     expandOnly: true,
   },
   {
-    value: device.value,
+    value: deviceText.value,
     icon: 'tabler:device-desktop',
     expandOnly: true,
   },
   {
-    value: browser.value,
+    value: browserText.value,
     icon: 'tabler:browser',
   },
   {
@@ -77,31 +146,20 @@ const visitorRows = computed<VisitorInfoRow[]>(() => [
 ])
 const visibleRows = computed(() => visitorRows.value.filter(item => expand.value || !item.expandOnly))
 
-function formatVisitTime(date: Date): string {
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date)
-}
-
 function detectClient(): VisitorClientData {
   const ua = navigator.userAgent
 
-  let detectedDevice = '桌面设备'
+  let detectedDevice: DeviceKey = 'desktop'
   if (ANDROID_REGEX.test(ua))
-    detectedDevice = 'Android 手机'
+    detectedDevice = 'android'
   else if (IPHONE_OR_IPOD_REGEX.test(ua))
-    detectedDevice = 'iPhone'
+    detectedDevice = 'iphone'
   else if (IPAD_REGEX.test(ua))
-    detectedDevice = 'iPad'
+    detectedDevice = 'ipad'
   else if (TABLET_REGEX.test(ua))
-    detectedDevice = '平板电脑'
+    detectedDevice = 'tablet'
 
-  let detectedBrowser = '未知浏览器'
+  let detectedBrowser: string | null = null
   const edgeMatch = ua.match(EDGE_VERSION_REGEX)
   const operaMatch = ua.match(OPERA_VERSION_REGEX)
   const chromeMatch = ua.match(CHROME_VERSION_REGEX)
@@ -124,7 +182,7 @@ function detectClient(): VisitorClientData {
   }
 
   return {
-    device: detectedDevice,
+    deviceKey: detectedDevice,
     browser: detectedBrowser,
   }
 }
@@ -161,8 +219,8 @@ async function fetchJson<T>(url: string, timeoutMs: number): Promise<T> {
   }
 }
 
-// 同一会话内地理信息不会变，缓存后刷新页面零外部请求
-const GEO_CACHE_KEY = 'emerald-visitor-geo-v1'
+// 同一会话内地理信息不会变，缓存原始字段后支持中英即时切换且零外部请求
+const GEO_CACHE_KEY = 'emerald-visitor-geo-v2'
 
 function readGeoCache(): VisitorGeoData | null {
   try {
@@ -183,20 +241,6 @@ function writeGeoCache(data: VisitorGeoData): void {
   }
   catch {
   }
-}
-
-// 用浏览器内置 Intl 把国家代码转成中文名（地理源返回的是英文）
-function localizeCountry(code: string | undefined, fallback: string | undefined): string {
-  if (code) {
-    try {
-      const name = new Intl.DisplayNames(['zh-CN'], { type: 'region' }).of(code.toUpperCase())
-      if (name && name !== code.toUpperCase())
-        return name
-    }
-    catch {
-    }
-  }
-  return fallback || ''
 }
 
 function parseCfTrace(text: string): Record<string, string> {
@@ -268,9 +312,10 @@ async function fetchVisitorGeo(): Promise<VisitorGeoData | null> {
 
       return {
         ip: cfIp || data.ip,
-        isp: data.connection?.isp || data.connection?.org || '未知运营商',
-        location: [localizeCountry(data.country_code, data.country), data.city || data.region].filter(Boolean).join(' · ') || '未知位置',
+        isp: data.connection?.isp || data.connection?.org || '',
         countryCode: data.country_code || cfCountryCode || '',
+        countryName: data.country || '',
+        cityOrRegion: data.city || data.region || '',
       }
     },
     async (): Promise<VisitorGeoData> => {
@@ -294,9 +339,10 @@ async function fetchVisitorGeo(): Promise<VisitorGeoData | null> {
 
       return {
         ip: cfIp || data.ip,
-        isp: data.org || '未知运营商',
-        location: [localizeCountry(data.country_code, data.country_name), data.city || data.region].filter(Boolean).join(' · ') || '未知位置',
+        isp: data.org || '',
         countryCode: data.country_code || cfCountryCode || '',
+        countryName: data.country_name || '',
+        cityOrRegion: data.city || data.region || '',
       }
     },
     async (): Promise<VisitorGeoData> => {
@@ -304,9 +350,10 @@ async function fetchVisitorGeo(): Promise<VisitorGeoData | null> {
       if (cfIp) {
         return {
           ip: cfIp,
-          isp: '未知运营商',
-          location: localizeCountry(cfCountryCode, cfCountryCode) || '未知位置',
+          isp: '',
           countryCode: cfCountryCode,
+          countryName: cfCountryCode,
+          cityOrRegion: '',
         }
       }
       throw new Error('no IP available')
@@ -330,26 +377,17 @@ function handleFlagError(): void {
 
 onMounted(async () => {
   const client = detectClient()
-  device.value = client.device
-  browser.value = client.browser
-  visitTime.value = formatVisitTime(new Date())
+  deviceKey.value = client.deviceKey
+  browserRaw.value = client.browser
+  clientDetected.value = true
+  visitDate.value = new Date()
 
   const cached = readGeoCache()
   const geo = cached ?? await fetchVisitorGeo()
   if (!cached && geo)
     writeGeoCache(geo)
-  if (geo) {
-    ip.value = geo.ip
-    isp.value = geo.isp
-    location.value = geo.location
-    countryCode.value = geo.countryCode.toUpperCase()
-  }
-  else {
-    ip.value = '暂无法获取'
-    isp.value = '网络信息不可用'
-    location.value = '网络访客'
-  }
-
+  geoData.value = geo
+  geoLoaded.value = true
   loading.value = false
 })
 </script>
@@ -360,7 +398,7 @@ onMounted(async () => {
       role="button"
       tabindex="0"
       :aria-expanded="expand"
-      title="点击展开或收起访客信息"
+      :title="t('visitor.toggleTitle')"
       class="pointer-events-auto cursor-pointer select-none bg-background/45 p-1.5 px-3 shadow-[-1px_-1px_0_background,0_0_16px_rgba(0,0,0,0.05)] backdrop-blur-xl backdrop-saturate-150 ring-1 ring-foreground/[0.08] transition-[border-radius,transform,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
       :class="[expand ? 'rounded-lg -translate-y-1 bg-background/60 shadow-[-1px_-1px_0_background,0_10px_28px_rgba(0,0,0,0.1)]' : 'rounded-xl hover:bg-background/55']"
       @click="expand = !expand"

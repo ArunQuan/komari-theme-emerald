@@ -1,0 +1,450 @@
+import type { Lang } from '@/stores/app'
+import { computed } from 'vue'
+import { useAppStore } from '@/stores/app'
+
+const ZH_CN = {
+  // Common
+  'common.online': '在线',
+  'common.offline': '离线',
+  'common.loading': '加载中',
+  'common.loadFailed': '加载失败',
+  'common.fetchFailed': '获取数据失败',
+  'common.noData': '暂无数据',
+  'common.backToTop': '返回顶部',
+  'common.backHome': '返回首页',
+  'common.notApplicable': '不适用',
+  'common.unlimitedTraffic': '无限流量',
+  'common.perMonthShort': '/月',
+  'common.perMonthSpaced': '/ 月',
+
+  // App / Notifications / Connection
+  'app.titleOnline': '{sitename} · {online}/{total} 在线',
+  'app.nodeBackOnline': '{name} 已恢复在线',
+  'app.nodeOffline': '{name} 已离线',
+  'conn.serverFailed': '连接服务器失败，数据已停止更新',
+  'conn.wsReconnecting': '实时连接已断开，正在重连（第 {attempts} 次）',
+  'conn.wsConnectFailed': 'WebSocket 建立失败，正在尝试重连。',
+  'conn.wsFallbackPost': 'WebSocket 无法连接，尝试回落 POST 模式。',
+
+  // Header
+  'header.switchLanguage': '语言：简体中文（点击切换 English）',
+  'header.offlineNotifyOn': '掉线通知：已开启',
+  'header.offlineNotifyOff': '掉线通知：已关闭',
+  'header.themeAuto': '自动主题',
+  'header.themeLight': '浅色主题',
+  'header.themeDark': '深色主题',
+  'header.adminPanel': '后台管理',
+  'header.notifyDisabledToast': '已关闭掉线通知',
+  'header.notifyUnsupportedToast': '当前浏览器不支持桌面通知',
+  'header.notifyDeniedToast': '通知权限被拒绝，请在浏览器站点设置中允许通知',
+  'header.notifyEnabledToast': '已开启掉线通知：节点离线/恢复时会收到桌面提醒',
+
+  // General Summary Cards
+  'summary.nodeStatus': '节点状态',
+  'summary.nodeOnlineShort': '在线',
+  'summary.nodeOfflineShort': '离线',
+  'summary.nodeStatusTooltip': '总计 {total} 台\n在线率 {rate}%',
+  'summary.memoryUsage': '内存用量',
+  'summary.diskUsage': '硬盘用量',
+  'summary.remainingValue': '剩余价值',
+  'summary.financeTitle': '点击查看财务明细与汇率',
+  'summary.totalValue': '总价值',
+  'summary.monthlyCost': '月均支出',
+  'summary.exchangeRates': '今日汇率',
+  'summary.switchBaseCurrency': '切换汇率基准币种',
+  'summary.totalTraffic': '累计流量',
+  'summary.speedUp': '实时上行',
+  'summary.speedDown': '实时下行',
+  'summary.connections': '连接数',
+  'summary.regions': '地区分布',
+  'summary.regionUnitSingular': '个',
+  'summary.regionUnitPlural': '个',
+
+  // World Map
+  'map.clearRegionFilter': '点击取消筛选 {region}',
+  'map.filterRegion': '点击筛选 {region} 地区节点',
+
+  // HomeView
+  'home.allNodes': '全部节点',
+  'home.cardView': '卡片视图',
+  'home.listView': '列表视图',
+  'home.densityComfortable': '切换为舒适密度',
+  'home.densityCompact': '切换为紧凑密度',
+  'home.pageWidthFull': '页面宽度：超宽铺满（点击切换）',
+  'home.pageWidthStandard': '页面宽度：经典 1280px（点击切换）',
+  'home.pageWidthWide': '页面宽度：自适应宽屏（点击切换）',
+  'home.searchNodes': '搜索节点',
+  'home.searchPlaceholder': '搜索节点名称、地区、系统',
+  'home.clearSearch': '清除搜索',
+  'home.noNodes': '暂无节点',
+
+  // Sort / Table Columns
+  'sort.status': '状态',
+  'sort.os': '系统',
+  'sort.name': '节点',
+  'sort.uptime': '运行时间',
+  'sort.cpu': 'CPU',
+  'sort.mem': '内存',
+  'sort.disk': '硬盘',
+  'sort.traffic': '流量',
+  'sort.rate': '速率',
+  'sort.expired': '到期',
+
+  // Node Card & List
+  'node.ipv4Available': 'IPv4 可用',
+  'node.ipv6Available': 'IPv6 可用',
+  'node.pin': '置顶',
+  'node.unpin': '取消置顶',
+  'node.remainingValueTitle': '剩余价值 {value}',
+  'node.remainingFallback': '剩余 -',
+  'node.cpu': 'CPU',
+  'node.memory': '内存',
+  'node.disk': '硬盘',
+  'node.traffic': '流量',
+  'node.realtimeSpeed': '实时速率',
+  'node.totalTraffic': '累计流量',
+  'node.connections': '连接数',
+  'node.packetLoss': '丢包',
+  'node.latencyProviderTitle': '延迟 · {provider}',
+  'node.lossProviderTitle': '丢包 · {provider}',
+  'node.providerTelecom': '电信',
+  'node.providerUnicom': '联通',
+  'node.providerMobile': '移动',
+  'node.providerTelecomFull': '中国电信',
+  'node.providerUnicomFull': '中国联通',
+  'node.providerMobileFull': '中国移动',
+  'node.filterByTag': '筛选标签：{tag}',
+
+  // Ping Display
+  'ping.recordDisabled': '未启用记录',
+  'ping.avgLatencyTooltip': '平均延迟 {ms} ms',
+  'ping.avgLossTooltip': '平均丢包 {loss}%',
+  'ping.avgVolatilitySuffix': '，平均波动 {volatility}',
+
+  // Instance Detail
+  'detail.notFound': '节点不存在或已被删除',
+  'detail.prevNode': '上一台：{name}（←）',
+  'detail.firstNode': '已是第一台',
+  'detail.nextNode': '下一台：{name}（→）',
+  'detail.lastNode': '已是最后一台',
+  'detail.cpuLoad': 'CPU 负载',
+  'detail.memUsage': '内存占用',
+  'detail.diskUsage': '硬盘占用',
+  'detail.uptimeDuration': '在线时长',
+  'detail.nodePrice': '节点价格',
+  'detail.monthlyCost': '月均支出',
+  'detail.remainingTime': '剩余时间',
+  'detail.remainingValue': '剩余价值',
+  'detail.hardwareInfo': '硬件信息',
+  'detail.arch': '架构',
+  'detail.virtualization': '虚拟化',
+  'detail.systemInfo': '系统信息',
+  'detail.os': '操作系统',
+  'detail.kernelVersion': '内核版本',
+  'detail.uptime': '运行时间',
+  'detail.lastReported': '最后上报',
+  'detail.storageInfo': '存储信息',
+  'detail.memory': '内存',
+  'detail.swap': '内存交换',
+  'detail.disk': '硬盘',
+  'detail.networkInfo': '网络信息',
+  'detail.totalTraffic': '总流量',
+  'detail.networkSpeed': '网络速率',
+
+  // Load Chart
+  'chart.realtime': '实时',
+  'chart.hours': '{n} 小时',
+  'chart.days': '{n} 天',
+  'chart.noLoadData': '暂无负载数据',
+  'chart.load': '负载',
+  'chart.systemLoad': '系统负载',
+  'chart.memory': '内存',
+  'chart.disk': '磁盘',
+  'chart.diskUsed': '磁盘已用',
+  'chart.network': '网络',
+  'chart.speed': '速度',
+  'chart.download': '下载',
+  'chart.upload': '上传',
+  'chart.connections': '连接',
+  'chart.connectionCount': '连接数',
+  'chart.process': '进程',
+  'chart.processCount': '进程数',
+
+  // Ping Chart
+  'pingChart.selectAll': '全选',
+  'pingChart.deselectAll': '全不选',
+  'pingChart.noData': '暂无延迟数据',
+  'pingChart.latencyAxis': '延迟 (ms)',
+  'pingChart.min': '最小',
+  'pingChart.max': '最大',
+  'pingChart.avg': '平均',
+  'pingChart.latest': '最新',
+  'pingChart.volatility': '波动率',
+  'pingChart.interval': '间隔',
+  'pingChart.type': '类型',
+  'pingChart.total': '总数',
+  'pingChart.avgLatency': '平均延迟',
+  'pingChart.lossRate': '丢包率',
+  'pingChart.delay': '延迟',
+  'pingChart.loss': '丢包',
+  'pingChart.smoothPeak': '平滑峰值',
+  'pingChart.smoothPeakDesc': '使用 EWMA 算法平滑数据并过滤突变值',
+
+  // Visitor Info Card
+  'visitor.detecting': '检测中',
+  'visitor.fetching': '获取中',
+  'visitor.locating': '正在定位访客来源',
+  'visitor.networkVisitor': '网络访客',
+  'visitor.unknownIsp': '未知运营商',
+  'visitor.unknownLocation': '未知位置',
+  'visitor.ipUnavailable': '暂无法获取',
+  'visitor.networkUnavailable': '网络信息不可用',
+  'visitor.desktop': '桌面设备',
+  'visitor.androidPhone': 'Android 手机',
+  'visitor.tablet': '平板电脑',
+  'visitor.unknownBrowser': '未知浏览器',
+  'visitor.toggleTitle': '点击展开或收起访客信息',
+} as const
+
+export type MessageKey = keyof typeof ZH_CN
+
+const EN_US: Record<MessageKey, string> = {
+  // Common
+  'common.online': 'Online',
+  'common.offline': 'Offline',
+  'common.loading': 'Loading',
+  'common.loadFailed': 'Load failed',
+  'common.fetchFailed': 'Failed to fetch data',
+  'common.noData': 'No data',
+  'common.backToTop': 'Back to top',
+  'common.backHome': 'Back to Home',
+  'common.notApplicable': 'N/A',
+  'common.unlimitedTraffic': 'Unlimited',
+  'common.perMonthShort': '/mo',
+  'common.perMonthSpaced': '/ mo',
+
+  // App / Notifications / Connection
+  'app.titleOnline': '{sitename} · {online}/{total} Online',
+  'app.nodeBackOnline': '{name} is back online',
+  'app.nodeOffline': '{name} went offline',
+  'conn.serverFailed': 'Failed to connect to server, updates paused',
+  'conn.wsReconnecting': 'Realtime connection lost, reconnecting (attempt {attempts})',
+  'conn.wsConnectFailed': 'WebSocket connection failed, attempting to reconnect.',
+  'conn.wsFallbackPost': 'WebSocket unavailable, falling back to POST mode.',
+
+  // Header
+  'header.switchLanguage': 'Language: English (Switch to 简体中文)',
+  'header.offlineNotifyOn': 'Offline Alerts: On',
+  'header.offlineNotifyOff': 'Offline Alerts: Off',
+  'header.themeAuto': 'Auto Theme',
+  'header.themeLight': 'Light Theme',
+  'header.themeDark': 'Dark Theme',
+  'header.adminPanel': 'Admin Panel',
+  'header.notifyDisabledToast': 'Offline alerts disabled',
+  'header.notifyUnsupportedToast': 'Desktop notifications are not supported in this browser',
+  'header.notifyDeniedToast': 'Notification permission denied. Please allow it in site settings.',
+  'header.notifyEnabledToast': 'Offline alerts enabled: you will be notified when nodes go offline or recover',
+
+  // General Summary Cards
+  'summary.nodeStatus': 'Node Status',
+  'summary.nodeOnlineShort': 'Online',
+  'summary.nodeOfflineShort': 'Offline',
+  'summary.nodeStatusTooltip': 'Total {total} nodes\nOnline rate {rate}%',
+  'summary.memoryUsage': 'Memory',
+  'summary.diskUsage': 'Disk',
+  'summary.remainingValue': 'Remaining Value',
+  'summary.financeTitle': 'Click to view financial breakdown & exchange rates',
+  'summary.totalValue': 'Total Value',
+  'summary.monthlyCost': 'Monthly Cost',
+  'summary.exchangeRates': 'Exchange Rates',
+  'summary.switchBaseCurrency': 'Switch base currency',
+  'summary.totalTraffic': 'Total Traffic',
+  'summary.speedUp': 'Upload Speed',
+  'summary.speedDown': 'Download Speed',
+  'summary.connections': 'Connections',
+  'summary.regions': 'Regions',
+  'summary.regionUnitSingular': 'region',
+  'summary.regionUnitPlural': 'regions',
+
+  // World Map
+  'map.clearRegionFilter': 'Clear filter for {region}',
+  'map.filterRegion': 'Filter nodes in {region}',
+
+  // HomeView
+  'home.allNodes': 'All Nodes',
+  'home.cardView': 'Card View',
+  'home.listView': 'List View',
+  'home.densityComfortable': 'Switch to comfortable density',
+  'home.densityCompact': 'Switch to compact density',
+  'home.pageWidthFull': 'Page Width: Full (click to switch)',
+  'home.pageWidthStandard': 'Page Width: Standard 1280px (click to switch)',
+  'home.pageWidthWide': 'Page Width: Wide (click to switch)',
+  'home.searchNodes': 'Search nodes',
+  'home.searchPlaceholder': 'Search name, region, OS...',
+  'home.clearSearch': 'Clear search',
+  'home.noNodes': 'No nodes found',
+
+  // Sort / Table Columns
+  'sort.status': 'Status',
+  'sort.os': 'OS',
+  'sort.name': 'Node',
+  'sort.uptime': 'Uptime',
+  'sort.cpu': 'CPU',
+  'sort.mem': 'Memory',
+  'sort.disk': 'Disk',
+  'sort.traffic': 'Traffic',
+  'sort.rate': 'Speed',
+  'sort.expired': 'Expiry',
+
+  // Node Card & List
+  'node.ipv4Available': 'IPv4 available',
+  'node.ipv6Available': 'IPv6 available',
+  'node.pin': 'Pin node',
+  'node.unpin': 'Unpin node',
+  'node.remainingValueTitle': 'Remaining value {value}',
+  'node.remainingFallback': '-',
+  'node.cpu': 'CPU',
+  'node.memory': 'Memory',
+  'node.disk': 'Disk',
+  'node.traffic': 'Traffic',
+  'node.realtimeSpeed': 'Realtime Speed',
+  'node.totalTraffic': 'Total Traffic',
+  'node.connections': 'Connections',
+  'node.packetLoss': 'Loss',
+  'node.latencyProviderTitle': 'Latency · {provider}',
+  'node.lossProviderTitle': 'Loss · {provider}',
+  'node.providerTelecom': 'CT',
+  'node.providerUnicom': 'CU',
+  'node.providerMobile': 'CM',
+  'node.providerTelecomFull': 'China Telecom',
+  'node.providerUnicomFull': 'China Unicom',
+  'node.providerMobileFull': 'China Mobile',
+  'node.filterByTag': 'Filter by tag: {tag}',
+
+  // Ping Display
+  'ping.recordDisabled': 'Recording disabled',
+  'ping.avgLatencyTooltip': 'Avg latency {ms} ms',
+  'ping.avgLossTooltip': 'Avg loss {loss}%',
+  'ping.avgVolatilitySuffix': ', avg jitter {volatility}',
+
+  // Instance Detail
+  'detail.notFound': 'Node does not exist or has been removed',
+  'detail.prevNode': 'Previous: {name} (←)',
+  'detail.firstNode': 'Already at first node',
+  'detail.nextNode': 'Next: {name} (→)',
+  'detail.lastNode': 'Already at last node',
+  'detail.cpuLoad': 'CPU Load',
+  'detail.memUsage': 'Memory Usage',
+  'detail.diskUsage': 'Disk Usage',
+  'detail.uptimeDuration': 'Uptime',
+  'detail.nodePrice': 'Node Price',
+  'detail.monthlyCost': 'Monthly Cost',
+  'detail.remainingTime': 'Time Left',
+  'detail.remainingValue': 'Remaining Value',
+  'detail.hardwareInfo': 'Hardware',
+  'detail.arch': 'Arch',
+  'detail.virtualization': 'Virtualization',
+  'detail.systemInfo': 'System',
+  'detail.os': 'OS',
+  'detail.kernelVersion': 'Kernel',
+  'detail.uptime': 'Uptime',
+  'detail.lastReported': 'Last Reported',
+  'detail.storageInfo': 'Storage',
+  'detail.memory': 'Memory',
+  'detail.swap': 'Swap',
+  'detail.disk': 'Disk',
+  'detail.networkInfo': 'Network',
+  'detail.totalTraffic': 'Total Traffic',
+  'detail.networkSpeed': 'Network Speed',
+
+  // Load Chart
+  'chart.realtime': 'Realtime',
+  'chart.hours': '{n}h',
+  'chart.days': '{n}d',
+  'chart.noLoadData': 'No load data available',
+  'chart.load': 'Load',
+  'chart.systemLoad': 'System Load',
+  'chart.memory': 'Memory',
+  'chart.disk': 'Disk',
+  'chart.diskUsed': 'Disk Used',
+  'chart.network': 'Network',
+  'chart.speed': 'Speed',
+  'chart.download': 'Download',
+  'chart.upload': 'Upload',
+  'chart.connections': 'Connections',
+  'chart.connectionCount': 'Connections',
+  'chart.process': 'Processes',
+  'chart.processCount': 'Processes',
+
+  // Ping Chart
+  'pingChart.selectAll': 'Select All',
+  'pingChart.deselectAll': 'Clear',
+  'pingChart.noData': 'No latency data available',
+  'pingChart.latencyAxis': 'Latency (ms)',
+  'pingChart.min': 'Min',
+  'pingChart.max': 'Max',
+  'pingChart.avg': 'Avg',
+  'pingChart.latest': 'Latest',
+  'pingChart.volatility': 'Jitter',
+  'pingChart.interval': 'Interval',
+  'pingChart.type': 'Type',
+  'pingChart.total': 'Samples',
+  'pingChart.avgLatency': 'Average Latency',
+  'pingChart.lossRate': 'Packet Loss',
+  'pingChart.delay': 'Latency',
+  'pingChart.loss': 'Loss',
+  'pingChart.smoothPeak': 'Smooth Peaks',
+  'pingChart.smoothPeakDesc': 'Smooth series and filter spikes using EWMA',
+
+  // Visitor Info Card
+  'visitor.detecting': 'Detecting',
+  'visitor.fetching': 'Fetching',
+  'visitor.locating': 'Locating visitor...',
+  'visitor.networkVisitor': 'Visitor',
+  'visitor.unknownIsp': 'Unknown ISP',
+  'visitor.unknownLocation': 'Unknown Location',
+  'visitor.ipUnavailable': 'Unavailable',
+  'visitor.networkUnavailable': 'Network info unavailable',
+  'visitor.desktop': 'Desktop',
+  'visitor.androidPhone': 'Android Phone',
+  'visitor.tablet': 'Tablet',
+  'visitor.unknownBrowser': 'Unknown Browser',
+  'visitor.toggleTitle': 'Click to expand or collapse visitor info',
+}
+
+const PLACEHOLDER_REGEX = /\{(\w+)\}/g
+
+const MESSAGES: Record<Lang, Record<MessageKey, string>> = {
+  'zh-CN': ZH_CN,
+  'en-US': EN_US,
+}
+
+export function translate(
+  lang: Lang,
+  key: MessageKey,
+  params?: Record<string, string | number>,
+): string {
+  const dict = MESSAGES[lang] ?? ZH_CN
+  const template = dict[key] ?? ZH_CN[key]
+  if (!params)
+    return template
+  return template.replace(PLACEHOLDER_REGEX, (_, token: string) =>
+    params[token] !== undefined ? String(params[token]) : `{${token}}`)
+}
+
+export function useI18n() {
+  const appStore = useAppStore()
+  const lang = computed(() => appStore.lang)
+  const isEn = computed(() => appStore.lang === 'en-US')
+
+  function t(key: MessageKey, params?: Record<string, string | number>): string {
+    return translate(appStore.lang, key, params)
+  }
+
+  return {
+    lang,
+    isEn,
+    t,
+    toggleLang: appStore.toggleLang,
+  }
+}

@@ -22,7 +22,7 @@ useDark({
   attribute: 'class',
   valueDark: 'dark',
   valueLight: '',
-  initialValue: 'auto',
+  initialValue: 'dark',
 })
 
 watch(
@@ -33,6 +33,14 @@ watch(
       root.classList.add('dark')
     else root.classList.remove('dark')
     root.style.colorScheme = dark ? 'dark' : 'light'
+  },
+  { immediate: true },
+)
+
+watch(
+  () => appStore.lang,
+  (lang) => {
+    document.documentElement.lang = lang
   },
   { immediate: true },
 )

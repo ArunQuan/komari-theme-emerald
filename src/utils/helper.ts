@@ -1,3 +1,4 @@
+import type { Lang } from '@/stores/app'
 import dayjs from 'dayjs'
 
 /** 字节单位常量 */
@@ -6,10 +7,10 @@ const LAST_BYTE_UNIT = BYTE_UNITS.at(-1)
 
 /** 时间单位配置（秒为单位） */
 const TIME_UNITS = [
-  { value: 86400, label: '天' },
-  { value: 3600, label: '小时' },
-  { value: 60, label: '分钟' },
-  { value: 1, label: '秒' },
+  { value: 86400, zh: '天', en: 'd' },
+  { value: 3600, zh: '小时', en: 'h' },
+  { value: 60, zh: '分钟', en: 'm' },
+  { value: 1, zh: '秒', en: 's' },
 ] as const
 
 /** 运行时间格式化精度类型 */
@@ -168,39 +169,39 @@ export function formatBytesPerSecondWithConfig(bytes: number, config?: ByteDecim
 /**
  * 格式化运行时间
  * @param seconds 秒数
- * @returns 格式化后的字符串，如 "2 天 3 小时 15 分钟"
+ * @param lang 语言
+ * @returns 格式化后的字符串，如 "2 天 3 小时 15 分钟" 或 "2d 3h 15m"
  */
-export function formatUptime(seconds: number): string {
+export function formatUptime(seconds: number, lang: Lang = 'zh-CN'): string {
+  const isEn = lang === 'en-US'
   if (!seconds || seconds <= 0)
-    return '0 秒'
+    return isEn ? '0s' : '0 秒'
 
   const parts: string[] = []
   let remaining = seconds
 
-  for (const { value, label } of TIME_UNITS) {
+  for (const { value, zh, en } of TIME_UNITS) {
     const amount = Math.floor(remaining / value)
     if (amount > 0) {
-      parts.push(`${amount} ${label}`)
+      parts.push(isEn ? `${amount}${en}` : `${amount} ${zh}`)
       remaining %= value
     }
   }
 
-  return parts.length > 0 ? parts.join(' ') : '0 秒'
+  return parts.length > 0 ? parts.join(' ') : (isEn ? '0s' : '0 秒')
 }
 
 /**
  * 格式化运行时间（支持自定义精度）
  * @param seconds 秒数
  * @param format 精度格式：'day' | 'hour' | 'minute' | 'second'
- * - 'day': 只显示天（如 "2 天"），不满一天时显示"不足 1 天"
- * - 'hour': 显示天和小时（如 "2 天 3 小时"），不满一小时时显示"不足 1 小时"
- * - 'minute': 显示天、小时、分钟（如 "2 天 3 小时 15 分钟"），不满一分钟时显示"不足 1 分钟"
- * - 'second': 显示天、小时、分钟、秒（如 "2 天 3 小时 15 分钟 30 秒"）
+ * @param lang 语言
  * @returns 格式化后的字符串
  */
-export function formatUptimeWithFormat(seconds: number, format: UptimeFormat = 'day'): string {
+export function formatUptimeWithFormat(seconds: number, format: UptimeFormat = 'day', lang: Lang = 'zh-CN'): string {
+  const isEn = lang === 'en-US'
   if (!seconds || seconds <= 0)
-    return '0 秒'
+    return isEn ? '0s' : '0 秒'
 
   // 根据格式确定最大单位索引（从天开始）
   const formatMaxUnitIndexMap: Record<UptimeFormat, number> = {
@@ -218,10 +219,10 @@ export function formatUptimeWithFormat(seconds: number, format: UptimeFormat = '
     const unit = TIME_UNITS[i]
     if (!unit)
       continue
-    const { value, label } = unit
+    const { value, zh, en } = unit
     const amount = Math.floor(remaining / value)
     if (amount > 0) {
-      parts.push(`${amount} ${label}`)
+      parts.push(isEn ? `${amount}${en}` : `${amount} ${zh}`)
       remaining %= value
     }
     // 达到最大单位索引时停止
@@ -230,11 +231,12 @@ export function formatUptimeWithFormat(seconds: number, format: UptimeFormat = '
     }
   }
 
-  // 如果没有任何单位有值，显示"不足 1 X"
+  // 如果没有任何单位有值，显示"不足 1 X" / "<1X"
   if (parts.length === 0) {
     const fallbackUnit = TIME_UNITS[maxUnitIndex]
-    const fallbackLabel = fallbackUnit?.label ?? '秒'
-    return `不足 1 ${fallbackLabel}`
+    if (isEn)
+      return `<1${fallbackUnit?.en ?? 's'}`
+    return `不足 1 ${fallbackUnit?.zh ?? '秒'}`
   }
 
   return parts.join(' ')
@@ -289,9 +291,9 @@ export function formatDateTime(timestamp: string | Date | undefined, format = 'Y
 }
 
 /**
- * 格式化为相对时间，如 "3 小时前"
+ * 格式化为相对时间，如 "3 小时前" 或 "3h ago"
  */
-export function formatRelativeTime(timestamp: string | Date | undefined): string {
+export function formatRelativeTime(timestamp: string | Date | undefined, lang: Lang = 'zh-CN'): string {
   if (!timestamp)
     return '-'
 
@@ -299,21 +301,23 @@ export function formatRelativeTime(timestamp: string | Date | undefined): string
   if (!date.isValid())
     return '-'
 
+  const isEn = lang === 'en-US'
   const minutes = dayjs().diff(date, 'minute')
   if (minutes < 1)
-    return '刚刚'
+    return isEn ? 'just now' : '刚刚'
   if (minutes < 60)
-    return `${minutes} 分钟前`
+    return isEn ? `${minutes}m ago` : `${minutes} 分钟前`
   const hours = Math.floor(minutes / 60)
   if (hours < 24)
-    return `${hours} 小时前`
+    return isEn ? `${hours}h ago` : `${hours} 小时前`
   const days = Math.floor(hours / 24)
   if (days < 30)
-    return `${days} 天前`
+    return isEn ? `${days}d ago` : `${days} 天前`
   const months = Math.floor(days / 30)
   if (months < 12)
-    return `${months} 个月前`
-  return `${Math.floor(months / 12)} 年前`
+    return isEn ? `${months}mo ago` : `${months} 个月前`
+  const years = Math.floor(months / 12)
+  return isEn ? `${years}y ago` : `${years} 年前`
 }
 
 /**

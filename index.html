@@ -1,14 +1,35 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" translate="no" class="notranslate">
   <head>
     <meta charset="UTF-8" />
+    <meta name="google" content="notranslate" />
     <link rel="icon" href="/favicon.ico" />
     <title>Komari Monitor</title>
     <meta name="description" content="A simple server monitor tool." />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0c" />
+    <script>
+      ;(function () {
+        try {
+          var mode = localStorage.getItem('themeMode')
+          var isDark =
+            mode === 'light'
+              ? false
+              : mode === 'auto'
+                ? window.matchMedia('(prefers-color-scheme: dark)').matches
+                : true
+          if (isDark) document.documentElement.classList.add('dark')
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+          var lang = localStorage.getItem('lang')
+          if (lang === 'en-US' || lang === 'zh-CN') document.documentElement.lang = lang
+        } catch (_) {
+          document.documentElement.classList.add('dark')
+          document.documentElement.style.colorScheme = 'dark'
+        }
+      })()
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />

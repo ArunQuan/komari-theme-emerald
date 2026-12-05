@@ -3,9 +3,11 @@ import { Icon } from '@iconify/vue'
 import { computed } from 'vue'
 import { useAppStore } from '@/stores/app'
 import { useNodesStore } from '@/stores/nodes'
+import { useI18n } from '@/utils/i18n'
 
 const appStore = useAppStore()
 const nodesStore = useNodesStore()
+const { t } = useI18n()
 
 // connectionError 表示轮询已失败（WS 和 POST 模式下数据都停更）；
 // reconnecting 时轮询仍在兜底，仅提示实时通道中断
@@ -16,14 +18,14 @@ const banner = computed(() => {
     return {
       tone: 'error' as const,
       icon: 'tabler:plug-connected-x',
-      text: '连接服务器失败，数据已停止更新',
+      text: t('conn.serverFailed'),
     }
   }
   if (nodesStore.wsConnectionState === 'reconnecting') {
     return {
       tone: 'warn' as const,
       icon: 'tabler:refresh',
-      text: `实时连接已断开，正在重连（第 ${nodesStore.wsReconnectAttempts} 次）`,
+      text: t('conn.wsReconnecting', { attempts: nodesStore.wsReconnectAttempts }),
     }
   }
   return null

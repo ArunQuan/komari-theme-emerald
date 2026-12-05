@@ -11,6 +11,7 @@ import { useNodesStore } from '@/stores/nodes'
 import * as financeHelper from '@/utils/financeHelper'
 import { getCountryCodeFromRegion } from '@/utils/geoHelper'
 import { formatBytesPerSecondSplit, formatBytesSplit } from '@/utils/helper'
+import { useI18n } from '@/utils/i18n'
 
 const props = defineProps<{
   nodes?: NodeData[]
@@ -19,6 +20,7 @@ const props = defineProps<{
 }>()
 const appStore = useAppStore()
 const nodesStore = useNodesStore()
+const { t } = useI18n()
 const exchangeRates = ref(financeHelper.DEFAULT_EXCHANGE_RATES)
 const exchangeRateBaseCurrency = ref<CurrencyCode>('CNY')
 const excludeFreeNodes = ref(true)
@@ -130,6 +132,14 @@ const totalConnections = computed(() => {
   return { tcp, udp, total: tcp + udp }
 })
 
+const nodeStatusSummary = computed(() => {
+  const total = summaryNodes.value.length
+  const online = summaryNodes.value.filter(node => node.online).length
+  const offline = total - online
+  const rate = total > 0 ? ((online / total) * 100).toFixed(1) : '0.0'
+  return { total, online, offline, rate }
+})
+
 const regionSummary = computed(() => {
   const regions = new Set<string>()
 
@@ -149,7 +159,7 @@ function formatNumber(num: number): string {
   if (num >= 100000) {
     return `${(num / 1000).toFixed(1)}K`
   }
-  return num.toLocaleString('zh-CN')
+  return num.toLocaleString(appStore.lang)
 }
 
 const formattedTrafficUp = computed(() => formatBytesSplit(totalTraffic.value.up, appStore.byteDecimals))
@@ -194,7 +204,7 @@ const remainingValue = computed(() => {
   return remainingValueCNY.value * targetExchangeRate.value
 })
 const formattedRemainingValue = computed(() => {
-  return financeHelper.formatFinanceAmount(remainingValue.value, exchangeRateBaseCurrency.value)
+  return financeHelper.formatFinanceAmount(remainingValue.value, exchangeRateBaseCurrency.value, appStore.lang)
 })
 const totalValueCNY = computed(() => {
   return financeHelper.calculateTotalValueCNY(summaryNodes.value, exchangeRates.value, excludeFreeNodes.value)
@@ -203,7 +213,7 @@ const totalValue = computed(() => {
   return totalValueCNY.value * targetExchangeRate.value
 })
 const formattedTotalValue = computed(() => {
-  return financeHelper.formatFinanceAmount(totalValue.value, exchangeRateBaseCurrency.value)
+  return financeHelper.formatFinanceAmount(totalValue.value, exchangeRateBaseCurrency.value, appStore.lang)
 })
 const monthlyAverageCostCNY = computed(() => {
   return financeHelper.calculateTotalMonthlyAverageCostCNY(summaryNodes.value, exchangeRates.value, excludeFreeNodes.value)
@@ -212,25 +222,28 @@ const monthlyAverageCost = computed(() => {
   return monthlyAverageCostCNY.value * targetExchangeRate.value
 })
 const formattedMonthlyAverageCost = computed(() => {
-  return financeHelper.formatFinanceAmount(monthlyAverageCost.value, exchangeRateBaseCurrency.value)
+  return financeHelper.formatFinanceAmount(monthlyAverageCost.value, exchangeRateBaseCurrency.value, appStore.lang)
 })
 const financeSummaryItems = computed(() => [
   {
-    label: '总价值',
+    key: 'total',
+    label: t('summary.totalValue'),
     icon: 'tabler:wallet',
     value: formattedTotalValue.value.value,
     symbol: formattedTotalValue.value.symbol,
     currency: formattedTotalValue.value.currency,
   },
   {
-    label: '月均支出',
+    key: 'monthly',
+    label: t('summary.monthlyCost'),
     icon: 'tabler:receipt-2',
     value: formattedMonthlyAverageCost.value.value,
     symbol: formattedMonthlyAverageCost.value.symbol,
-    currency: `${formattedMonthlyAverageCost.value.currency}/月`,
+    currency: `${formattedMonthlyAverageCost.value.currency}${t('common.perMonthShort')}`,
   },
   {
-    label: '剩余价值',
+    key: 'remaining',
+    label: t('summary.remainingValue'),
     icon: 'tabler:coins',
     value: formattedRemainingValue.value.value,
     symbol: formattedRemainingValue.value.symbol,
@@ -247,7 +260,7 @@ const exchangeRateRows = computed(() => financeRateCurrencies.map((currency) => 
     baseCurrency: exchangeRateBaseCurrency.value,
     baseSymbol: financeHelper.CURRENCY_SYMBOLS[exchangeRateBaseCurrency.value],
     targetSymbol: financeHelper.CURRENCY_SYMBOLS[currency],
-    rate: new Intl.NumberFormat('zh-CN', {
+    rate: new Intl.NumberFormat(appStore.lang, {
       maximumFractionDigits: 6,
       minimumFractionDigits: 6,
     }).format(rate),
@@ -255,27 +268,16 @@ const exchangeRateRows = computed(() => financeRateCurrencies.map((currency) => 
 }))
 const showEarth = computed(() => !appStore.hideEarth)
 const wrapperClass = computed(() => showEarth.value
-  ? 'p-4 grid grid-cols-12 grid-rows-1 gap-2 h-auto md:h-58 xl:h-62'
+  ? 'p-4 grid grid-cols-1 md:grid-cols-[348px_minmax(0,1fr)] lg:grid-cols-[392px_minmax(0,1fr)] xl:grid-cols-[432px_minmax(0,1fr)] 2xl:grid-cols-[460px_minmax(0,1fr)] gap-3 h-auto items-stretch'
   : 'p-4 grid grid-cols-1 gap-2 h-auto')
+const mapContainerClass = 'w-full h-[220px] sm:h-[280px] md:h-[388px] lg:h-[436px] xl:h-[476px] 2xl:h-[508px]'
 const cardGridClass = computed(() => showEarth.value
-  ? 'h-42 -mt-42 md:mt-0 col-span-12 row-start-3 z-9 md:h-auto md:col-span-6 xl:col-span-7 md:row-start-1 grid grid-cols-12 grid-rows-2 gap-2'
-  : 'col-span-1 grid grid-cols-3 md:grid-cols-6 gap-2')
+  ? 'w-full md:h-[388px] lg:h-[436px] xl:h-[476px] 2xl:h-[508px] grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 md:grid-rows-4 gap-2'
+  : 'col-span-1 grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2')
 
-// 根据卡片索引和地球显示状态，返回 grid 位置 class
-// 6 个卡片排列为 2 行 3 列（有地球时） 或 1 行 6 列（无地球时）
-const EARTH_POSITION_CLASSES = [
-  'col-span-4 row-span-1 col-start-1 row-start-1',
-  'col-span-4 row-span-1 col-start-1 row-start-2',
-  'col-span-4 row-span-1 col-start-5 row-start-1',
-  'col-span-4 row-span-1 col-start-5 row-start-2',
-  'col-span-4 row-span-1 col-start-9 row-start-1',
-  'col-span-4 row-span-1 col-start-9 row-start-2',
-]
-
-function getCardPositionClass(idx: number): string {
-  if (showEarth.value) {
-    return EARTH_POSITION_CLASSES[idx] ?? EARTH_POSITION_CLASSES[0]!
-  }
+function getCardPositionClass(): string {
+  if (showEarth.value)
+    return 'min-h-[84px] md:min-h-0'
   return 'col-span-1 min-h-18 md:min-h-28'
 }
 
@@ -302,21 +304,65 @@ onBeforeUnmount(() => {
 
 <template>
   <div :class="wrapperClass">
-    <NodeEarthGlobe v-if="showEarth" :nodes="globeNodes" class="col-span-12 col-start-1 md:col-span-6 md:col-start-7 xl:col-span-5 xl:col-start-8" />
-
     <div :class="cardGridClass">
       <template v-for="(cardType, idx) in appStore.summaryCards" :key="cardType">
-        <!-- 内存用量 -->
+        <!-- 节点状态（在线 / 离线数量） -->
         <CardX
-          v-if="cardType === 'memory'"
+          v-if="cardType === 'nodes'"
           hoverable
           class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
-          :class="getCardPositionClass(idx)"
+          :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
           <div class="flex h-full flex-col justify-between gap-1">
             <div class="flex items-start justify-between">
-              <span class="text-xs font-medium tracking-wider text-muted-foreground">内存用量</span>
+              <span class="text-xs font-medium tracking-wider text-muted-foreground">{{ t('summary.nodeStatus') }}</span>
+              <Icon
+                icon="tabler:activity" :width="20" :height="20"
+                class="text-slate-500/20 group-hover:text-slate-500 transition-colors"
+              />
+            </div>
+            <DataTooltip
+              as="span" placement="top"
+              :content="t('summary.nodeStatusTooltip', { total: nodeStatusSummary.total, rate: nodeStatusSummary.rate })"
+              class="min-w-0" content-class="whitespace-pre px-2 py-1 left-0 -translate-x-0 leading-normal"
+            >
+              <Transition v-bind="metricSwitchTransitionProps">
+                <div
+                  :key="`nodes-${summaryTransitionKey}`"
+                  class="flex items-baseline gap-1.5 min-w-0 tabular-nums"
+                  :style="getMetricSwitchStyle(idx)"
+                >
+                  <div class="flex items-baseline gap-1 min-w-0">
+                    <span class="text-lg md:text-2xl font-bold leading-none tracking-tight">
+                      {{ nodeStatusSummary.online }}
+                    </span>
+                    <span class="text-[10px] xl:text-xs font-medium text-muted-foreground whitespace-nowrap">{{ t('summary.nodeOnlineShort') }}</span>
+                  </div>
+                  <span class="text-xs font-medium text-muted-foreground/45">/</span>
+                  <div class="flex items-baseline gap-1 min-w-0">
+                    <span class="text-lg md:text-2xl font-bold leading-none tracking-tight">
+                      {{ nodeStatusSummary.offline }}
+                    </span>
+                    <span class="text-[10px] xl:text-xs font-medium text-muted-foreground whitespace-nowrap">{{ t('summary.nodeOfflineShort') }}</span>
+                  </div>
+                </div>
+              </Transition>
+            </DataTooltip>
+          </div>
+        </CardX>
+
+        <!-- 内存用量 -->
+        <CardX
+          v-else-if="cardType === 'memory'"
+          hoverable
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          :class="getCardPositionClass()"
+          content-class="h-full !p-3"
+        >
+          <div class="flex h-full flex-col justify-between gap-1">
+            <div class="flex items-start justify-between">
+              <span class="text-xs font-medium tracking-wider text-muted-foreground">{{ t('summary.memoryUsage') }}</span>
               <Icon
                 icon="tabler:cpu-2" :width="20" :height="20"
                 class="text-slate-500/20 group-hover:text-slate-500 transition-colors"
@@ -343,12 +389,12 @@ onBeforeUnmount(() => {
           v-else-if="cardType === 'disk'"
           hoverable
           class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
-          :class="getCardPositionClass(idx)"
+          :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
           <div class="flex h-full flex-col justify-between gap-1">
             <div class="flex items-start justify-between">
-              <span class="text-xs font-medium tracking-wider text-muted-foreground">硬盘用量</span>
+              <span class="text-xs font-medium tracking-wider text-muted-foreground">{{ t('summary.diskUsage') }}</span>
               <Icon
                 icon="tabler:server-2" :width="20" :height="20"
                 class="text-slate-500/20 group-hover:text-slate-500 transition-colors"
@@ -374,8 +420,8 @@ onBeforeUnmount(() => {
           v-else-if="cardType === 'finance'"
           :ref="setFinanceTriggerEl"
           class="relative w-full h-full"
-          :class="getCardPositionClass(idx)"
-          title="点击查看财务明细与汇率"
+          :class="getCardPositionClass()"
+          :title="t('summary.financeTitle')"
         >
           <CardX
             hoverable
@@ -384,7 +430,7 @@ onBeforeUnmount(() => {
           >
             <div class="flex h-full flex-col justify-between gap-1">
               <div class="flex items-start justify-between">
-                <span class="text-xs font-medium tracking-wider text-muted-foreground">剩余价值</span>
+                <span class="text-xs font-medium tracking-wider text-muted-foreground">{{ t('summary.remainingValue') }}</span>
                 <Icon
                   icon="tabler:cash" :width="20" :height="20"
                   class="text-slate-500/20 group-hover:text-slate-500 transition-colors"
@@ -428,7 +474,7 @@ onBeforeUnmount(() => {
                 >
                   <div class="flex min-w-0 flex-col gap-3 overflow-x-hidden overflow-y-auto">
                     <div class="shrink-0 grid grid-cols-3 gap-2">
-                      <div v-for="item in financeSummaryItems" :key="item.label" class="min-w-0">
+                      <div v-for="item in financeSummaryItems" :key="item.key" class="min-w-0">
                         <div class="flex items-center text-xs font-medium text-muted-foreground">
                           {{ item.label }}
                         </div>
@@ -445,12 +491,12 @@ onBeforeUnmount(() => {
                     <div class="shrink-0 flex flex-col gap-1.5 border-t border-border/50 pt-2.5">
                       <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-1 text-xs font-medium tracking-wider text-muted-foreground">
-                          今日汇率
+                          {{ t('summary.exchangeRates') }}
                         </div>
                         <select
                           :value="exchangeRateBaseCurrency"
                           class="shrink-0 rounded-sm border border-border/70 bg-background/70 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus:text-foreground"
-                          aria-label="切换汇率基准币种" @click.stop @change.stop="setExchangeRateBaseCurrency"
+                          :aria-label="t('summary.switchBaseCurrency')" @click.stop @change.stop="setExchangeRateBaseCurrency"
                         >
                           <option v-for="currency in financeRateCurrencies" :key="currency" :value="currency">
                             {{ currency }}
@@ -482,13 +528,13 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'traffic'"
           hoverable
-          class="group backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
-          :class="getCardPositionClass(idx)"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
           <div class="flex h-full flex-col justify-between gap-1">
             <div class="flex items-start justify-between">
-              <span class="text-xs font-medium tracking-wider text-muted-foreground">累计流量</span>
+              <span class="text-xs font-medium tracking-wider text-muted-foreground">{{ t('summary.totalTraffic') }}</span>
               <Icon
                 icon="tabler:download" :width="20" :height="20"
                 class="text-slate-500/20 group-hover:text-slate-500 transition-colors"
@@ -501,7 +547,7 @@ onBeforeUnmount(() => {
             >
               <Transition v-bind="metricSwitchTransitionProps">
                 <div
-                  :key="`traffic-${summaryTransitionKey}`" class="flex items-baseline gap-1 tabular-nums"
+                  :key="`traffic-${summaryTransitionKey}`" class="flex items-baseline gap-1 min-w-0 tabular-nums"
                   :style="getMetricSwitchStyle(idx)"
                 >
                   <span class="inline-block text-lg md:text-2xl font-bold leading-none tracking-tight">
@@ -520,13 +566,13 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'speedUp'"
           hoverable
-          class="group backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
-          :class="getCardPositionClass(idx)"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
           <div class="flex h-full flex-col justify-between gap-1">
             <div class="flex items-start justify-between">
-              <span class="text-xs font-medium tracking-wider text-muted-foreground">实时上行</span>
+              <span class="text-xs font-medium tracking-wider text-muted-foreground">{{ t('summary.speedUp') }}</span>
               <Icon
                 icon="tabler:chevrons-up" :width="20" :height="20"
                 class="text-slate-500/20 group-hover:text-slate-500 transition-colors"
@@ -534,7 +580,7 @@ onBeforeUnmount(() => {
             </div>
             <Transition v-bind="metricSwitchTransitionProps">
               <div
-                :key="`speed-up-${summaryTransitionKey}`" class="flex items-baseline gap-1 tabular-nums"
+                :key="`speed-up-${summaryTransitionKey}`" class="flex items-baseline gap-1 min-w-0 tabular-nums"
                 :style="getMetricSwitchStyle(idx)"
               >
                 <span class="text-lg md:text-2xl font-bold leading-none tracking-tight">{{ formattedSpeedUp.value
@@ -549,13 +595,13 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'speedDown'"
           hoverable
-          class="group backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
-          :class="getCardPositionClass(idx)"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
           <div class="flex h-full flex-col justify-between gap-1">
             <div class="flex items-start justify-between">
-              <span class="text-xs font-medium tracking-wider text-muted-foreground">实时下行</span>
+              <span class="text-xs font-medium tracking-wider text-muted-foreground">{{ t('summary.speedDown') }}</span>
               <Icon
                 icon="tabler:chevrons-down" :width="20" :height="20"
                 class="text-slate-500/20 group-hover:text-slate-500 transition-colors"
@@ -563,7 +609,7 @@ onBeforeUnmount(() => {
             </div>
             <Transition v-bind="metricSwitchTransitionProps">
               <div
-                :key="`speed-down-${summaryTransitionKey}`" class="flex items-baseline gap-1 tabular-nums"
+                :key="`speed-down-${summaryTransitionKey}`" class="flex items-baseline gap-1 min-w-0 tabular-nums"
                 :style="getMetricSwitchStyle(idx)"
               >
                 <span class="text-lg md:text-2xl font-bold leading-none tracking-tight">
@@ -580,13 +626,13 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'connections'"
           hoverable
-          class="group backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
-          :class="getCardPositionClass(idx)"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
           <div class="flex h-full flex-col justify-between gap-1">
             <div class="flex items-start justify-between">
-              <span class="text-xs font-medium tracking-wider text-muted-foreground">连接数</span>
+              <span class="text-xs font-medium tracking-wider text-muted-foreground">{{ t('summary.connections') }}</span>
               <Icon
                 icon="tabler:network" :width="20" :height="20"
                 class="text-slate-500/20 group-hover:text-slate-500 transition-colors"
@@ -594,12 +640,12 @@ onBeforeUnmount(() => {
             </div>
             <DataTooltip
               as="span" placement="top"
-              :content="`TCP: ${totalConnections.tcp.toLocaleString('zh-CN')}\nUDP: ${totalConnections.udp.toLocaleString('zh-CN')}`"
+              :content="`TCP: ${totalConnections.tcp.toLocaleString(appStore.lang)}\nUDP: ${totalConnections.udp.toLocaleString(appStore.lang)}`"
               class="min-w-0" content-class="whitespace-pre px-2 py-1 left-0 -translate-x-0 leading-normal"
             >
               <Transition v-bind="metricSwitchTransitionProps">
                 <div
-                  :key="`connections-${summaryTransitionKey}`" class="flex items-baseline gap-1 tabular-nums"
+                  :key="`connections-${summaryTransitionKey}`" class="flex items-baseline gap-1 min-w-0 tabular-nums"
                   :style="getMetricSwitchStyle(idx)"
                 >
                   <span class="text-lg md:text-2xl font-bold leading-none tracking-tight">
@@ -616,13 +662,13 @@ onBeforeUnmount(() => {
         <CardX
           v-else-if="cardType === 'regions'"
           hoverable
-          class="group backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
-          :class="getCardPositionClass(idx)"
+          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 ring-1 ring-foreground/[0.06] shadow-sm rounded-lg transition-all glass-hover-blur"
+          :class="getCardPositionClass()"
           content-class="h-full !p-3"
         >
           <div class="flex h-full flex-col justify-between gap-1">
             <div class="flex items-start justify-between">
-              <span class="text-xs font-medium tracking-wider text-muted-foreground">地区分布</span>
+              <span class="text-xs font-medium tracking-wider text-muted-foreground">{{ t('summary.regions') }}</span>
               <Icon
                 icon="tabler:map-pin" :width="20" :height="20"
                 class="text-slate-500/20 group-hover:text-slate-500 transition-colors"
@@ -632,19 +678,25 @@ onBeforeUnmount(() => {
               <Transition v-bind="metricSwitchTransitionProps">
                 <div
                   :key="`regions-${summaryTransitionKey}`"
-                  class="flex items-baseline gap-1 tabular-nums"
+                  class="flex items-baseline gap-1 min-w-0 tabular-nums"
                   :style="getMetricSwitchStyle(idx)"
                 >
                   <span class="text-lg md:text-2xl font-bold leading-none tracking-tight">
                     {{ regionSummary }}
                   </span>
-                  <span class="text-[11px] md:text-xs font-medium text-muted-foreground">个</span>
+                  <span class="text-[11px] md:text-xs font-medium text-muted-foreground">
+                    {{ regionSummary === 1 ? t('summary.regionUnitSingular') : t('summary.regionUnitPlural') }}
+                  </span>
                 </div>
               </Transition>
             </div>
           </div>
         </CardX>
       </template>
+    </div>
+
+    <div v-if="showEarth" :class="mapContainerClass">
+      <NodeEarthGlobe :nodes="globeNodes" />
     </div>
   </div>
 </template>

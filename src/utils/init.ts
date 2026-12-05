@@ -7,6 +7,7 @@ import type { Client, KomariRpc, NodeStatus } from '@/utils/rpc'
 import { useAppStore } from '@/stores/app'
 import { useNodesStore } from '@/stores/nodes'
 import { getSharedApi } from '@/utils/api'
+import { translate } from '@/utils/i18n'
 import { getSharedRpc, RpcError } from '@/utils/rpc'
 
 /** 初始化配置 */
@@ -338,7 +339,7 @@ class InitManager {
 
     // 首次失败时显示提示
     if (attempts === 0) {
-      window.$message?.error('WebSocket 建立失败，正在尝试重连。')
+      window.$message?.error(translate(this.appStore.lang, 'conn.wsConnectFailed'))
     }
 
     this.nodesStore.updateWsState('reconnecting', attempts + 1)
@@ -369,7 +370,7 @@ class InitManager {
     client.close()
 
     // 显示提示
-    window.$message?.warning('WebSocket 无法连接，尝试回落 POST 模式。')
+    window.$message?.warning(translate(this.appStore.lang, 'conn.wsFallbackPost'))
   }
 
   /**

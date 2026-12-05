@@ -145,6 +145,18 @@ export function getRegionDisplayName(regionEmoji: string, language: 'en' | 'zh' 
 }
 
 /**
+ * 根据 ISO 两位地区代码获取显示名称（如：US -> 美国 / United States）
+ */
+export function getRegionDisplayNameByCode(code: string, language: 'en' | 'zh' = 'zh'): string {
+  const normalized = code.trim().toUpperCase()
+  if (!normalized)
+    return ''
+  if (language === 'zh')
+    return ZH_DISPLAY_OVERRIDES[normalized] ?? safeDisplayName(zhNames, normalized)
+  return EN_DISPLAY_OVERRIDES[normalized] ?? safeDisplayName(enNames, normalized)
+}
+
+/**
  * 获取地区代码（如：HK, CN, US）
  */
 export function getRegionCode(regionEmoji: string): string {

@@ -1,20 +1,21 @@
 import type { NodeData } from '@/stores/nodes'
+import type { MessageKey } from '@/utils/i18n'
 
 export interface NodeSortOption {
   key: string
-  label: string
+  labelKey: MessageKey
 }
 
 // 卡片视图排序 chips 用的排序项（列表视图的表头/chips 由 NodeList 自己的列配置驱动）
 export const NODE_SORT_OPTIONS: NodeSortOption[] = [
-  { key: 'name', label: '节点' },
-  { key: 'uptime', label: '运行时间' },
-  { key: 'cpu', label: 'CPU' },
-  { key: 'mem', label: '内存' },
-  { key: 'disk', label: '硬盘' },
-  { key: 'traffic', label: '流量' },
-  { key: 'rate', label: '速率' },
-  { key: 'expired', label: '到期' },
+  { key: 'name', labelKey: 'sort.name' },
+  { key: 'uptime', labelKey: 'sort.uptime' },
+  { key: 'cpu', labelKey: 'sort.cpu' },
+  { key: 'mem', labelKey: 'sort.mem' },
+  { key: 'disk', labelKey: 'sort.disk' },
+  { key: 'traffic', labelKey: 'sort.traffic' },
+  { key: 'rate', labelKey: 'sort.rate' },
+  { key: 'expired', labelKey: 'sort.expired' },
 ]
 
 // 到期排序值：毫秒时间戳；未设置/非法/零值时间（Komari 未配置时为 0001-01-01）/长期视为无到期，恒排最后

@@ -12,6 +12,7 @@ import { useAppStore } from '@/stores/app'
 import { useNodesStore } from '@/stores/nodes'
 import * as financeHelper from '@/utils/financeHelper'
 import { formatBytesPerSecondWithConfig, formatBytesWithConfig, formatDateTime, formatRelativeTime, formatUptimeWithFormat, getStatus } from '@/utils/helper'
+import { useI18n } from '@/utils/i18n'
 import { getOSImage, getOSName } from '@/utils/osImageHelper'
 import { getRegionCode, getRegionDisplayName } from '@/utils/regionHelper'
 import { buildPriceTags, getExpireStatus, hasIPv4, hasIPv6, parseTags } from '@/utils/tagHelper'
@@ -22,14 +23,15 @@ const emit = defineEmits<{ click: [] }>()
 
 type NodePing = NonNullable<NodeData['ping']>[string]
 
-const networkProviders = [
-  { label: '电信', keywords: ['电信', 'telecom', 'chinatelecom', 'china telecom'] },
-  { label: '联通', keywords: ['联通', 'unicom', 'chinaunicom', 'china unicom'] },
-  { label: '移动', keywords: ['移动', 'mobile', 'chinamobile', 'china mobile'] },
-] as const
-
 const appStore = useAppStore()
 const nodesStore = useNodesStore()
+const { t } = useI18n()
+
+const networkProviders = computed(() => [
+  { key: 'telecom', label: t('node.providerTelecom'), fullName: t('node.providerTelecomFull'), keywords: ['电信', 'telecom', 'chinatelecom', 'china telecom'] },
+  { key: 'unicom', label: t('node.providerUnicom'), fullName: t('node.providerUnicomFull'), keywords: ['联通', 'unicom', 'chinaunicom', 'china unicom'] },
+  { key: 'mobile', label: t('node.providerMobile'), fullName: t('node.providerMobileFull'), keywords: ['移动', 'mobile', 'chinamobile', 'china mobile'] },
+])
 const previewAddressFamilies = import.meta.env.DEV && typeof window !== 'undefined'
   ? new URLSearchParams(window.location.search).get('previewAddressFamilies')
   : null
@@ -92,8 +94,14 @@ function formatCompactBytesPerSecond(bytes: number) {
   const value = numericValue >= 100 ? String(Math.round(numericValue)) : numericText
   return `${value}${unit}/s`
 }
-const formatUptime = (seconds: number) => formatUptimeWithFormat(seconds, 'hour')
-const formatOnlineTime = (seconds: number) => `在线${formatUptimeWithFormat(seconds, 'day').replaceAll(' ', '')}`
+const formatUptime = (seconds: number) => formatUptimeWithFormat(seconds, 'hour', appStore.lang)
+function formatOnlineTime(seconds: number) {
+  const uptime = formatUptimeWithFormat(seconds, 'day', appStore.lang)
+  return appStore.lang === 'zh-CN'
+    ? `在线${uptime.replaceAll(' ', '')}`
+    : `Up ${uptime}`
+}
+const regionLang = computed<'zh' | 'en'>(() => appStore.lang === 'zh-CN' ? 'zh' : 'en')
 const offlineTime = computed(() => formatDateTime(props.node.time))
 
 const cpuStatus = computed(() => getStatus(props.node.cpu ?? 0))
@@ -141,7 +149,7 @@ const trafficUsed = computed(() => {
 })
 
 const priceTags = computed(() => buildPriceTags(props.node, appStore.lang))
-const remainingText = computed(() => priceTags.value[0]?.text ?? '剩余 -')
+const remainingText = computed(() => priceTags.value[0]?.text ?? t('node.remainingFallback'))
 const priceText = computed(() => priceTags.value[1]?.text ?? '')
 const remainingCompactText = computed(() => {
   const text = remainingText.value
@@ -149,7 +157,7 @@ const remainingCompactText = computed(() => {
     return (text.startsWith('剩余 ') ? text.slice('剩余 '.length) : text).replaceAll(' ', '')
 
   const suffix = ' days left'
-  return (text.endsWith(suffix) ? `${text.slice(0, -suffix.length)}d` : text).replaceAll(' ', '')
+  return text.endsWith(suffix) ? `${text.slice(0, -suffix.length)}d` : text
 })
 const remainingHeaderText = computed(() => {
   if (appStore.lang !== 'zh-CN')
@@ -176,7 +184,7 @@ const remainingValueText = computed(() => {
     ? priceValue
     : priceValue * remainingMs / (cycleDays * 24 * 60 * 60 * 1000)
   const symbol = financeHelper.CURRENCY_SYMBOLS[financeHelper.normalizeCurrency(currency)]
-  return `${symbol}${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(amount)}`
+  return `${symbol}${new Intl.NumberFormat(appStore.lang, { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(amount)}`
 })
 const hasFinanceSummary = computed(() => Boolean(props.node.expired_at || priceText.value))
 const expireStatus = computed(() => getExpireStatus(props.node.expired_at))
@@ -193,14 +201,14 @@ const trafficStatus = computed(() => showTrafficProgress(props.node) ? getStatus
 const metricColumnCount = computed(() => Number(appStore.showNodeConnections) + 2)
 
 const isPinned = computed(() => appStore.isNodePinned(props.node.uuid))
-const offlineRelative = computed(() => formatRelativeTime(props.node.time))
+const offlineRelative = computed(() => formatRelativeTime(props.node.time, appStore.lang))
 
 const customTags = computed(() => parseTags(props.node.tags).map(t => t.text))
 
 const providerPings = computed(() => {
   const pingEntries = Object.entries(props.node.ping ?? {})
 
-  return networkProviders.map((provider) => {
+  return networkProviders.value.map((provider) => {
     const match = pingEntries.find(([, ping]) => {
       const name = String(ping.name ?? '').toLowerCase()
       return provider.keywords.some(keyword => name.includes(keyword))
@@ -235,7 +243,7 @@ function formatProviderLatency(ping: NodePing | null): string {
 
   const latency = Number.isFinite(ping.avg) && ping.avg >= 0 ? ping.avg : ping.latest
   if (!Number.isFinite(latency) || latency < 0)
-    return '丢包'
+    return t('node.packetLoss')
   return `${Math.round(latency)} ms`
 }
 
@@ -327,8 +335,8 @@ function hasRegion(region: string | null | undefined): boolean {
         </DataTooltip>
         <div class="flex min-w-0 flex-1 items-center gap-1">
           <span class="min-w-0 truncate text-sm font-semibold tracking-tight leading-none">{{ props.node.name }}</span>
-          <span v-if="showIPv4" title="IPv4 可用" class="shrink-0 rounded border border-sky-500/25 bg-sky-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-sky-700 dark:text-sky-300">v4</span>
-          <span v-if="showIPv6" title="IPv6 可用" class="shrink-0 rounded border border-violet-500/25 bg-violet-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-violet-700 dark:text-violet-300">v6</span>
+          <span v-if="showIPv4" :title="t('node.ipv4Available')" class="shrink-0 rounded border border-sky-500/25 bg-sky-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-sky-700 dark:text-sky-300">v4</span>
+          <span v-if="showIPv6" :title="t('node.ipv6Available')" class="shrink-0 rounded border border-violet-500/25 bg-violet-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-violet-700 dark:text-violet-300">v6</span>
         </div>
       </div>
     </template>
@@ -336,7 +344,7 @@ function hasRegion(region: string | null | undefined): boolean {
     <template #header-extra>
       <div class="flex gap-2 items-center">
         <button
-          type="button" :aria-label="isPinned ? '取消置顶' : '置顶'"
+          type="button" :aria-label="isPinned ? t('node.unpin') : t('node.pin')" :title="isPinned ? t('node.unpin') : t('node.pin')"
           class="flex items-center transition-colors"
           :class="isPinned ? 'text-amber-400' : 'text-muted-foreground/40 hover:text-amber-400'"
           @click.stop="appStore.togglePinnedNode(props.node.uuid)"
@@ -346,7 +354,7 @@ function hasRegion(region: string | null | undefined): boolean {
         <img :src="getOSImage(props.node.os)" :alt="getOSName(props.node.os)" class="size-4">
         <img
           v-if="hasRegion(props.node.region)" :src="`/images/flags/${getRegionCode(props.node.region)}.svg`"
-          :alt="getRegionDisplayName(props.node.region)" class="size-5 shrink-0"
+          :alt="getRegionDisplayName(props.node.region, regionLang)" class="size-5 shrink-0"
         >
       </div>
     </template>
@@ -359,7 +367,7 @@ function hasRegion(region: string | null | undefined): boolean {
         >
           <span v-if="appStore.showNodeUptime" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/40 bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums">{{ formatOnlineTime(props.node.uptime ?? 0) }}</span>
           <span v-if="priceText" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/40 bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums">{{ priceText }}</span>
-          <span v-if="hasFinanceSummary" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/40 bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums" :title="`剩余价值 ${remainingValueText || '-'}`">{{ remainingValueText || '-' }}</span>
+          <span v-if="hasFinanceSummary" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/40 bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums" :title="t('node.remainingValueTitle', { value: remainingValueText || '-' })">{{ remainingValueText || '-' }}</span>
           <span v-if="hasFinanceSummary" class="inline-flex max-w-full shrink-0 truncate rounded-md border px-1.5 py-0.5 font-medium tabular-nums" :class="remainingPillClass" :title="remainingText">{{ remainingHeaderText }}</span>
         </div>
         <div class="relative flex flex-col gap-1.5">
@@ -368,7 +376,7 @@ function hasRegion(region: string | null | undefined): boolean {
             class="absolute inset-0 flex flex-col gap-1 items-center justify-center z-1 text-center pointer-events-none" aria-hidden="true"
           >
             <div class="text-sm font-medium text-destructive">
-              离线{{ offlineRelative !== '-' ? ` ${offlineRelative}` : '' }}
+              {{ t('common.offline') }}{{ offlineRelative !== '-' ? ` ${offlineRelative}` : '' }}
             </div>
             <div class="text-xs text-muted-foreground">
               {{ offlineTime }}
@@ -380,7 +388,7 @@ function hasRegion(region: string | null | undefined): boolean {
               <div class="flex flex-col gap-0.5">
                 <div class="w-full text-[11px] font-medium flex flex-row items-center justify-between">
                   <span class="text-muted-foreground">
-                    CPU
+                    {{ t('node.cpu') }}
                   </span>
                   <span class="text-[11px] font-medium tabular-nums tracking-tight text-foreground">{{ (props.node.cpu ?? 0).toFixed(1) }}%</span>
                 </div>
@@ -395,7 +403,7 @@ function hasRegion(region: string | null | undefined): boolean {
               <div class="flex flex-col gap-0.5">
                 <div class="w-full text-[11px] font-medium flex flex-row items-center justify-between">
                   <span class="text-muted-foreground">
-                    内存
+                    {{ t('node.memory') }}
                   </span>
                   <span class="text-[11px] font-medium tabular-nums tracking-tight text-foreground">{{ memPercentage.toFixed(1) }}%</span>
                 </div>
@@ -409,7 +417,7 @@ function hasRegion(region: string | null | undefined): boolean {
               <div class="flex flex-col gap-0.5">
                 <div class="w-full text-[11px] font-medium flex flex-row items-center justify-between">
                   <span class="text-muted-foreground">
-                    硬盘
+                    {{ t('node.disk') }}
                   </span>
                   <span class="text-[11px] font-medium tabular-nums tracking-tight text-foreground">{{ diskPercentage.toFixed(1) }}%</span>
                 </div>
@@ -423,7 +431,7 @@ function hasRegion(region: string | null | undefined): boolean {
               <div class="flex flex-col gap-0.5">
                 <div class="w-full text-[11px] font-medium flex flex-row items-center justify-between">
                   <span class="text-muted-foreground">
-                    流量
+                    {{ t('node.traffic') }}
                   </span>
                   <span class="text-[11px] font-medium tabular-nums tracking-tight text-foreground">{{ trafficUsedPercentage.toFixed(1) }}%</span>
                 </div>
@@ -442,7 +450,7 @@ function hasRegion(region: string | null | undefined): boolean {
             <div class="grid gap-1.5" :style="{ gridTemplateColumns: `repeat(${metricColumnCount}, minmax(0, 1fr))` }">
               <div
                 class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/35"
-                title="实时速率"
+                :title="t('node.realtimeSpeed')"
               >
                 <div class="flex min-w-0 flex-col text-[11px] font-medium leading-4 tabular-nums">
                   <div class="flex min-w-0 items-center gap-1 whitespace-nowrap text-emerald-600 dark:text-emerald-400">
@@ -457,7 +465,7 @@ function hasRegion(region: string | null | undefined): boolean {
               </div>
               <div
                 class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/35"
-                title="累计流量"
+                :title="t('node.totalTraffic')"
               >
                 <div class="flex min-w-0 flex-col text-[11px] font-medium leading-4 tabular-nums">
                   <div class="flex min-w-0 items-center gap-0.5 whitespace-nowrap text-muted-foreground">
@@ -473,7 +481,7 @@ function hasRegion(region: string | null | undefined): boolean {
               <div
                 v-if="appStore.showNodeConnections"
                 class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/35"
-                title="连接数"
+                :title="t('node.connections')"
               >
                 <div class="text-[11px] leading-4 text-muted-foreground flex flex-col tabular-nums">
                   <div class="flex flex-row items-center gap-1">
@@ -492,12 +500,12 @@ function hasRegion(region: string | null | undefined): boolean {
               class="rounded-md bg-slate-500/5 px-2 py-1.5 ring-1 ring-border/35 flex flex-col gap-1.5"
             >
               <div
-                v-for="(provider, providerIndex) in providerPings" :key="provider.label"
+                v-for="(provider, providerIndex) in providerPings" :key="provider.key"
                 class="grid grid-cols-2 gap-2.5"
               >
                 <div
                   class="group/panel min-w-0"
-                  :title="`延迟 · ${provider.label}`"
+                  :title="t('node.latencyProviderTitle', { provider: provider.fullName })"
                 >
                   <div class="mb-0.5 flex items-center justify-between gap-1 text-[10px] font-medium leading-none tabular-nums">
                     <span class="shrink-0 text-muted-foreground">{{ provider.label }}</span>
@@ -509,10 +517,10 @@ function hasRegion(region: string | null | undefined): boolean {
                 </div>
                 <div
                   class="group/panel min-w-0"
-                  :title="`丢包 · ${provider.label}`"
+                  :title="t('node.lossProviderTitle', { provider: provider.fullName })"
                 >
                   <div class="mb-0.5 flex items-center justify-between gap-1 text-[10px] font-medium leading-none tabular-nums">
-                    <span class="shrink-0 text-muted-foreground">丢包</span>
+                    <span class="shrink-0 text-muted-foreground">{{ t('node.packetLoss') }}</span>
                     <span class="truncate text-right font-medium text-foreground/85">{{ formatProviderLoss(provider.stats) }}</span>
                   </div>
                   <div class="h-1.5 opacity-80 transition-opacity group-hover/panel:opacity-100">
@@ -527,7 +535,7 @@ function hasRegion(region: string | null | undefined): boolean {
           <Badge
             v-for="(tag, index) in customTags" :key="index" variant="outline"
             class="!text-[11px] rounded text-muted-foreground border-muted-foreground/10 px-1.5 cursor-pointer transition-colors hover:text-foreground hover:border-muted-foreground/30"
-            :title="`筛选标签：${tag}`"
+            :title="t('node.filterByTag', { tag })"
             @click.stop="filterByTag(tag)"
           >
             {{ tag }}

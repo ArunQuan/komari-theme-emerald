@@ -43,6 +43,88 @@ function sendJson(res: ServerResponse, payload: unknown, statusCode = 200): void
   res.end(JSON.stringify(payload))
 }
 
+function buildFallbackDemoSnapshot(): LocalSnapshot {
+  const now = new Date().toISOString()
+  const baseNode = {
+    cpu_name: 'Demo vCPU',
+    virtualization: 'KVM',
+    arch: 'amd64',
+    cpu_cores: 2,
+    os: 'Debian GNU/Linux 12 (bookworm)',
+    kernel_version: '6.1.0',
+    gpu_name: '',
+    mem_total: 2 * 1024 ** 3,
+    swap_total: 1024 ** 3,
+    disk_total: 40 * 1024 ** 3,
+    weight: 0,
+    price: 19,
+    billing_cycle: 365,
+    auto_renewal: true,
+    currency: '$',
+    expired_at: new Date(Date.now() + 180 * 86_400_000).toISOString(),
+    group: 'Demo',
+    tags: '',
+    public_remark: '',
+    hidden: false,
+    traffic_limit: 1000 * 1024 ** 3,
+    traffic_limit_type: 'sum',
+    created_at: now,
+    updated_at: now,
+  }
+  const makeStatus = (client: string, online: boolean, up: number, down: number) => ({
+    client,
+    time: now,
+    cpu: online ? 12 : 0,
+    gpu: 0,
+    ram: online ? 512 * 1024 ** 2 : 0,
+    ram_total: 2 * 1024 ** 3,
+    swap: 0,
+    swap_total: 1024 ** 3,
+    load: online ? 0.25 : 0,
+    load5: online ? 0.2 : 0,
+    load15: online ? 0.18 : 0,
+    temp: 0,
+    disk: online ? 8 * 1024 ** 3 : 0,
+    disk_total: 40 * 1024 ** 3,
+    net_in: online ? down : 0,
+    net_out: online ? up : 0,
+    net_total_up: 120 * 1024 ** 3,
+    net_total_down: 180 * 1024 ** 3,
+    process: online ? 85 : 0,
+    connections: online ? 64 : 0,
+    connections_udp: online ? 6 : 0,
+    online,
+    uptime: online ? 12 * 86_400 : 0,
+  })
+  return {
+    public_settings: {
+      sitename: 'Komari Local Preview',
+      description: 'Local dev preview',
+      theme: 'KomariEmeraldCompact',
+      theme_settings: { rpcTransportMode: 'http' },
+    },
+    backend_version: { version: 'local-demo', hash: 'local-demo' },
+    nodes: {
+      'demo-us-1': { ...baseNode, uuid: 'demo-us-1', name: 'Demo-US-1', region: '🇺🇸' },
+      'demo-us-2': { ...baseNode, uuid: 'demo-us-2', name: 'Demo-US-2', region: '🇺🇸' },
+      'demo-jp-1': { ...baseNode, uuid: 'demo-jp-1', name: 'Demo-JP', region: '🇯🇵' },
+      'demo-uk-1': { ...baseNode, uuid: 'demo-uk-1', name: 'Demo-UK', region: '🇬🇧' },
+      'demo-de-1': { ...baseNode, uuid: 'demo-de-1', name: 'Demo-DE', region: '🇩🇪' },
+      'demo-hk-1': { ...baseNode, uuid: 'demo-hk-1', name: 'Demo-HK-Online', region: '🇭🇰' },
+      'demo-hk-2': { ...baseNode, uuid: 'demo-hk-2', name: 'Demo-HK-Offline', region: '🇭🇰' },
+    },
+    statuses: {
+      'demo-us-1': makeStatus('demo-us-1', true, 48_000, 92_000),
+      'demo-us-2': makeStatus('demo-us-2', true, 32_000, 65_000),
+      'demo-jp-1': makeStatus('demo-jp-1', true, 24_000, 76_000),
+      'demo-uk-1': makeStatus('demo-uk-1', true, 54_000, 128_000),
+      'demo-de-1': makeStatus('demo-de-1', true, 18_000, 42_000),
+      'demo-hk-1': makeStatus('demo-hk-1', true, 12_000, 34_000),
+      'demo-hk-2': makeStatus('demo-hk-2', false, 0, 0),
+    },
+  }
+}
+
 /**
  * Serve a read-only copy of the live probe data during local development.
  * This is intentionally a Vite serve-only plugin and is never included in the
@@ -58,18 +140,19 @@ export function localSnapshotApi(rootDir: string): Plugin {
         resolve(rootDir, '..', 'Server-Ops-History', '05-Komari主题', 'komari-live-dedirock-us-20260921', 'data', 'current-public-snapshot.json'),
       ]
       const snapshotPath = snapshotCandidates.find(candidate => existsSync(candidate))
-      if (!snapshotPath) {
-        console.warn(`[komari-local-snapshot-api] Snapshot not found in candidates:\n${snapshotCandidates.join('\n')}`)
-        return
-      }
-
       let snapshot: LocalSnapshot
-      try {
-        snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8')) as LocalSnapshot
+      if (!snapshotPath) {
+        console.info('[komari-local-snapshot-api] External snapshot not found; serving built-in demo nodes for local preview.')
+        snapshot = buildFallbackDemoSnapshot()
       }
-      catch (error) {
-        console.warn('[komari-local-snapshot-api] Failed to read snapshot:', error)
-        return
+      else {
+        try {
+          snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8')) as LocalSnapshot
+        }
+        catch (error) {
+          console.warn('[komari-local-snapshot-api] Failed to read snapshot:', error)
+          return
+        }
       }
 
       const publicSettings = snapshot.public_settings ?? snapshot.public_info ?? {}
@@ -293,7 +376,7 @@ export function localSnapshotApi(rootDir: string): Plugin {
         next()
       })
 
-      console.info(`[komari-local-snapshot-api] Serving ${Object.keys(snapshot.nodes ?? {}).length} live nodes from ${snapshotPath}`)
+      console.info(`[komari-local-snapshot-api] Serving ${Object.keys(snapshot.nodes ?? {}).length} preview nodes from ${snapshotPath ?? 'built-in demo'}`)
     },
   }
 }

@@ -1,3 +1,4 @@
+import type { Lang } from '@/stores/app'
 import type { NodeData } from '@/stores/nodes'
 
 export type CurrencyCode = 'CNY' | 'USD' | 'HKD' | 'EUR' | 'GBP' | 'JPY'
@@ -175,13 +176,13 @@ export function calculateRemainingValueCNY(
   return 0
 }
 
-export function formatFinanceAmount(amount: number, currency: CurrencyCode): {
+export function formatFinanceAmount(amount: number, currency: CurrencyCode, locale: Lang = 'zh-CN'): {
   currency: CurrencyCode
   symbol: string
   value: string
 } {
   const safeAmount = Number.isFinite(amount) ? amount : 0
-  const value = new Intl.NumberFormat('zh-CN', {
+  const value = new Intl.NumberFormat(locale, {
     maximumFractionDigits: 2,
     minimumFractionDigits: Math.abs(safeAmount) < 100000 ? 2 : 0,
     notation: Math.abs(safeAmount) >= 100000 ? 'compact' : 'standard',

@@ -10,6 +10,7 @@ import { DataTooltip } from '@/components/ui/data-tooltip'
 import { ProgressThin } from '@/components/ui/progress-thin'
 import { useAppStore } from '@/stores/app'
 import { formatBytesPerSecondWithConfig, formatBytesWithConfig, formatDateTime, formatRelativeTime, formatUptimeWithFormat, getStatus } from '@/utils/helper'
+import { useI18n } from '@/utils/i18n'
 import { applyOfflineLast, applyPinnedFirst, getTrafficUsed, sortNodes } from '@/utils/nodeSortHelper'
 import { getOSImage, getOSName } from '@/utils/osImageHelper'
 import { getRegionCode, getRegionDisplayName } from '@/utils/regionHelper'
@@ -33,29 +34,31 @@ const rowStaggerMs = 35
 const rowStaggerLimit = 12
 
 const appStore = useAppStore()
+const { t } = useI18n()
+const regionLang = computed<'zh' | 'en'>(() => appStore.lang === 'zh-CN' ? 'zh' : 'en')
 
-const columns: ColumnConfig[] = [
-  { key: 'status', label: '状态', width: '36px', sortable: false },
-  { key: 'os', label: '系统', width: '36px', sortable: false },
-  { key: 'name', label: '节点', width: 'minmax(170px, 1.2fr)', sortable: true },
-  { key: 'uptime', label: '运行时间', width: 'minmax(100px, 0.6fr)', sortable: true },
-  { key: 'cpu', label: 'CPU', width: 'minmax(110px, 1fr)', sortable: true },
-  { key: 'mem', label: '内存', width: 'minmax(120px, 1fr)', sortable: true },
-  { key: 'disk', label: '硬盘', width: 'minmax(120px, 1fr)', sortable: true },
-  { key: 'traffic', label: '流量', width: 'minmax(120px, 1fr)', sortable: true },
-  { key: 'rate', label: '速率', width: 'minmax(100px, 0.7fr)', sortable: true },
-]
+const columns = computed<ColumnConfig[]>(() => [
+  { key: 'status', label: t('sort.status'), width: '36px', sortable: false },
+  { key: 'os', label: t('sort.os'), width: '36px', sortable: false },
+  { key: 'name', label: t('sort.name'), width: 'minmax(170px, 1.2fr)', sortable: true },
+  { key: 'uptime', label: t('sort.uptime'), width: 'minmax(100px, 0.6fr)', sortable: true },
+  { key: 'cpu', label: t('sort.cpu'), width: 'minmax(110px, 1fr)', sortable: true },
+  { key: 'mem', label: t('sort.mem'), width: 'minmax(120px, 1fr)', sortable: true },
+  { key: 'disk', label: t('sort.disk'), width: 'minmax(120px, 1fr)', sortable: true },
+  { key: 'traffic', label: t('sort.traffic'), width: 'minmax(120px, 1fr)', sortable: true },
+  { key: 'rate', label: t('sort.rate'), width: 'minmax(100px, 0.7fr)', sortable: true },
+])
 
 // <768px 时表格改为移动端紧凑行布局，避免 9 列网格横向滚动
 const isDesktop = useMediaQuery('(min-width: 768px)')
 
-const sortableColumns = columns.filter(c => c.sortable)
+const sortableColumns = computed(() => columns.value.filter(c => c.sortable))
 
 // 移动端排序 chips：数据列之外补一个"到期"（桌面表头没有对应列）
-const mobileSortOptions: Pick<ColumnConfig, 'key' | 'label'>[] = [
-  ...sortableColumns.map(c => ({ key: c.key, label: c.label })),
-  { key: 'expired', label: '到期' },
-]
+const mobileSortOptions = computed<Pick<ColumnConfig, 'key' | 'label'>[]>(() => [
+  ...sortableColumns.value.map(c => ({ key: c.key, label: c.label })),
+  { key: 'expired', label: t('sort.expired') },
+])
 
 const sortKey = ref<string>('')
 const sortDir = ref<1 | -1>(1)
@@ -90,12 +93,12 @@ const sortedNodes = computed(() => applyOfflineLast(applyPinnedFirst(sortNodes(p
 
 const formatBytes = (bytes: number) => formatBytesWithConfig(bytes)
 const formatBytesPerSecond = (bytes: number) => formatBytesPerSecondWithConfig(bytes)
-const formatUptime = (seconds: number) => formatUptimeWithFormat(seconds, 'hour')
+const formatUptime = (seconds: number) => formatUptimeWithFormat(seconds, 'hour', appStore.lang)
 
-const columnKeys = computed(() => columns.map(c => c.key))
+const columnKeys = computed(() => columns.value.map(c => c.key))
 
 const gridStyle = computed(() => ({
-  gridTemplateColumns: columns.map(c => c.width).join(' '),
+  gridTemplateColumns: columns.value.map(c => c.width).join(' '),
 }))
 
 const offlineOverlayContentStyle = computed(() => {
@@ -164,7 +167,7 @@ function formatOfflineTime(node: NodeData): string {
 }
 
 function getOfflineRelative(node: NodeData): string {
-  const relative = formatRelativeTime(node.time)
+  const relative = formatRelativeTime(node.time, appStore.lang)
   return relative === '-' ? '' : ` ${relative}`
 }
 
@@ -242,13 +245,13 @@ function filterByTag(tag: string) {
                 <div class="flex gap-1 items-center text-xs font-semibold">
                   <img
                     v-if="hasRegion(node.region)" :src="getFlagSrc(node.region)"
-                    :alt="getRegionDisplayName(node.region)" class="size-5 rounded-sm shrink-0"
+                    :alt="getRegionDisplayName(node.region, regionLang)" class="size-5 rounded-sm shrink-0"
                   >
                   <span class="truncate">{{ node.name }}</span>
-                  <span v-if="isIPv4Available(node)" title="IPv4 可用" class="shrink-0 rounded border border-sky-500/25 bg-sky-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-sky-700 dark:text-sky-300">v4</span>
-                  <span v-if="isIPv6Available(node)" title="IPv6 可用" class="shrink-0 rounded border border-violet-500/25 bg-violet-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-violet-700 dark:text-violet-300">v6</span>
+                  <span v-if="isIPv4Available(node)" :title="t('node.ipv4Available')" class="shrink-0 rounded border border-sky-500/25 bg-sky-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-sky-700 dark:text-sky-300">v4</span>
+                  <span v-if="isIPv6Available(node)" :title="t('node.ipv6Available')" class="shrink-0 rounded border border-violet-500/25 bg-violet-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-violet-700 dark:text-violet-300">v6</span>
                   <button
-                    type="button" :aria-label="appStore.isNodePinned(node.uuid) ? '取消置顶' : '置顶'"
+                    type="button" :aria-label="appStore.isNodePinned(node.uuid) ? t('node.unpin') : t('node.pin')" :title="appStore.isNodePinned(node.uuid) ? t('node.unpin') : t('node.pin')"
                     class="shrink-0 flex items-center transition-[color,opacity]"
                     :class="appStore.isNodePinned(node.uuid)
                       ? 'text-amber-400'
@@ -272,7 +275,7 @@ function filterByTag(tag: string) {
                   <Badge
                     v-for="(tag, tagIndex) in getCustomTags(node)" :key="`tag-${tagIndex}`" variant="outline"
                     class="!text-[10px] rounded text-muted-foreground border-muted-foreground/10 px-1 py-0 shrink-0 cursor-pointer transition-colors hover:text-foreground hover:border-muted-foreground/30"
-                    :title="`筛选标签：${tag}`"
+                    :title="t('node.filterByTag', { tag })"
                     @click.stop="filterByTag(tag)"
                   >
                     {{ tag }}
@@ -401,7 +404,7 @@ function filterByTag(tag: string) {
             <div class="grid gap-2 items-center justify-center" :style="gridStyle">
               <div class="h-full space-y-1" :style="offlineOverlayContentStyle">
                 <div class="text-sm font-semibold truncate">
-                  <span class="text-red-500">离线{{ getOfflineRelative(node) }}</span> {{ node.name }}
+                  <span class="text-red-500">{{ t('common.offline') }}{{ getOfflineRelative(node) }}</span> {{ node.name }}
                 </div>
                 <div class="text-xs text-muted-foreground">
                   {{ formatOfflineTime(node) }}
@@ -454,14 +457,14 @@ function filterByTag(tag: string) {
             </div>
             <img
               v-if="hasRegion(node.region)" :src="getFlagSrc(node.region)"
-              :alt="getRegionDisplayName(node.region)" class="size-5 rounded-sm shrink-0"
+              :alt="getRegionDisplayName(node.region, regionLang)" class="size-5 rounded-sm shrink-0"
             >
             <img :src="getOSImage(node.os)" :alt="getOSName(node.os)" class="size-4 shrink-0">
             <span class="truncate text-xs font-semibold flex-1 min-w-0">{{ node.name }}</span>
-            <span v-if="isIPv4Available(node)" title="IPv4 可用" class="shrink-0 rounded border border-sky-500/25 bg-sky-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-sky-700 dark:text-sky-300">v4</span>
-            <span v-if="isIPv6Available(node)" title="IPv6 可用" class="shrink-0 rounded border border-violet-500/25 bg-violet-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-violet-700 dark:text-violet-300">v6</span>
+            <span v-if="isIPv4Available(node)" :title="t('node.ipv4Available')" class="shrink-0 rounded border border-sky-500/25 bg-sky-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-sky-700 dark:text-sky-300">v4</span>
+            <span v-if="isIPv6Available(node)" :title="t('node.ipv6Available')" class="shrink-0 rounded border border-violet-500/25 bg-violet-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-violet-700 dark:text-violet-300">v6</span>
             <button
-              type="button" :aria-label="appStore.isNodePinned(node.uuid) ? '取消置顶' : '置顶'"
+              type="button" :aria-label="appStore.isNodePinned(node.uuid) ? t('node.unpin') : t('node.pin')" :title="appStore.isNodePinned(node.uuid) ? t('node.unpin') : t('node.pin')"
               class="shrink-0 flex items-center p-0.5"
               :class="appStore.isNodePinned(node.uuid) ? 'text-amber-400' : 'text-muted-foreground/30'"
               @click.stop="togglePin(node)"
@@ -495,7 +498,7 @@ function filterByTag(tag: string) {
             <Badge
               v-for="(tag, tagIndex) in getCustomTags(node)" :key="`tag-${tagIndex}`" variant="outline"
               class="!text-[10px] rounded text-muted-foreground border-muted-foreground/10 px-1 py-0 shrink-0 cursor-pointer transition-colors hover:text-foreground hover:border-muted-foreground/30"
-              :title="`筛选标签：${tag}`"
+              :title="t('node.filterByTag', { tag })"
               @click.stop="filterByTag(tag)"
             >
               {{ tag }}
@@ -506,14 +509,14 @@ function filterByTag(tag: string) {
           <div class="grid grid-cols-4 gap-2">
             <div class="space-y-1 min-w-0">
               <div class="text-[10px] text-muted-foreground flex items-center justify-between gap-1">
-                <span class="shrink-0">CPU</span>
+                <span class="shrink-0">{{ t('node.cpu') }}</span>
                 <span class="truncate">{{ (node.cpu ?? 0).toFixed(0) }}%</span>
               </div>
               <ProgressThin :percentage="node.cpu ?? 0" :status="getStatus(node.cpu ?? 0)" :height="4" />
             </div>
             <div class="space-y-1 min-w-0">
               <div class="text-[10px] text-muted-foreground flex items-center justify-between gap-1">
-                <span class="shrink-0">内存</span>
+                <span class="shrink-0">{{ t('node.memory') }}</span>
                 <span class="truncate">{{ ((node.ram ?? 0) / (node.mem_total || 1) * 100).toFixed(0) }}%</span>
               </div>
               <ProgressThin
@@ -523,7 +526,7 @@ function filterByTag(tag: string) {
             </div>
             <div class="space-y-1 min-w-0">
               <div class="text-[10px] text-muted-foreground flex items-center justify-between gap-1">
-                <span class="shrink-0">硬盘</span>
+                <span class="shrink-0">{{ t('node.disk') }}</span>
                 <span class="truncate">{{ ((node.disk ?? 0) / (node.disk_total || 1) * 100).toFixed(0) }}%</span>
               </div>
               <ProgressThin
@@ -533,7 +536,7 @@ function filterByTag(tag: string) {
             </div>
             <div class="space-y-1 min-w-0">
               <div class="text-[10px] text-muted-foreground flex items-center justify-between gap-1">
-                <span class="shrink-0">流量</span>
+                <span class="shrink-0">{{ t('node.traffic') }}</span>
                 <span v-if="showTrafficProgress(node)" class="truncate">{{ getTrafficUsedPercentage(node).toFixed(0) }}%</span>
                 <span v-else class="truncate">{{ formatBytes(getTrafficUsed(node)) }}</span>
               </div>
@@ -561,7 +564,7 @@ function filterByTag(tag: string) {
           aria-hidden="true"
         >
           <div class="text-sm font-semibold truncate max-w-full">
-            <span class="text-red-500">离线{{ getOfflineRelative(node) }}</span> {{ node.name }}
+            <span class="text-red-500">{{ t('common.offline') }}{{ getOfflineRelative(node) }}</span> {{ node.name }}
           </div>
           <div class="text-xs text-muted-foreground">
             {{ formatOfflineTime(node) }}

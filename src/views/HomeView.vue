@@ -13,6 +13,7 @@ import { useAppStore } from '@/stores/app'
 import { useNodesStore } from '@/stores/nodes'
 import { getCountryCodeFromRegion } from '@/utils/geoHelper'
 import { isNodeInGroup, parseNodeGroups } from '@/utils/groupHelper'
+import { useI18n } from '@/utils/i18n'
 import { applyOfflineLast, applyPinnedFirst, NODE_SORT_OPTIONS, sortNodes } from '@/utils/nodeSortHelper'
 import { getRegionDisplayName, isRegionMatch } from '@/utils/regionHelper'
 
@@ -29,6 +30,7 @@ const nodeItemStaggerLimit = 12
 const appStore = useAppStore()
 const nodesStore = useNodesStore()
 const router = useRouter()
+const { t } = useI18n()
 
 onActivated(() => {
   if (appStore.homeScrollPosition > 0) {
@@ -54,7 +56,7 @@ watch(() => appStore.nodeSearchText, (value) => {
 }, { immediate: true })
 
 const groups = computed(() => [
-  { tab: '全部节点', name: 'all', count: nodesStore.nodes.length },
+  { tab: t('home.allNodes'), name: 'all', count: nodesStore.nodes.length },
   ...nodesStore.groups.map(g => ({
     tab: g,
     name: g,
@@ -64,6 +66,7 @@ const groups = computed(() => [
 
 // 按国家/地区聚合
 const regionGroups = computed(() => {
+  const regionLang = appStore.lang === 'zh-CN' ? 'zh' : 'en'
   const regionMap = new Map<string, { emoji: string, name: string, count: number }>()
   for (const node of nodesStore.nodes) {
     const code = getCountryCodeFromRegion(node.region)
@@ -71,7 +74,7 @@ const regionGroups = computed(() => {
       continue
     const emoji = node.region.trim()
     if (!regionMap.has(code)) {
-      regionMap.set(code, { emoji, name: getRegionDisplayName(emoji), count: 0 })
+      regionMap.set(code, { emoji, name: getRegionDisplayName(emoji, regionLang), count: 0 })
     }
     regionMap.get(code)!.count++
   }
@@ -181,10 +184,10 @@ const pageWidthIcon = computed(() => {
 
 const pageWidthLabel = computed(() => {
   if (appStore.pageWidthMode === 'full')
-    return '页面宽度：超宽铺满（点击切换）'
+    return t('home.pageWidthFull')
   if (appStore.pageWidthMode === 'standard')
-    return '页面宽度：经典 1280px（点击切换）'
-  return '页面宽度：自适应宽屏（点击切换）'
+    return t('home.pageWidthStandard')
+  return t('home.pageWidthWide')
 })
 
 const nodeList = computed(() => {
@@ -251,7 +254,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
             </div>
             <div class="search flex gap-2 items-center shrink-0 pointer-events-auto">
               <Button
-                variant="outline" size="icon" aria-label="卡片视图"
+                variant="outline" size="icon" :aria-label="t('home.cardView')" :title="t('home.cardView')"
                 class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-foreground/[0.06]"
                 :class="[appStore.nodeViewMode === 'card' ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
                 @click="appStore.nodeViewMode = 'card'"
@@ -259,7 +262,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
                 <Icon icon="tabler:layout-grid" :width="14" :height="14" />
               </Button>
               <Button
-                variant="outline" size="icon" aria-label="列表视图"
+                variant="outline" size="icon" :aria-label="t('home.listView')" :title="t('home.listView')"
                 class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-foreground/[0.06]"
                 :class="[appStore.nodeViewMode === 'list' ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
                 @click="appStore.nodeViewMode = 'list'"
@@ -269,7 +272,8 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
               <Button
                 v-if="appStore.nodeViewMode === 'card'"
                 variant="outline" size="icon"
-                :aria-label="appStore.cardDensity === 'compact' ? '切换为舒适密度' : '切换为紧凑密度'"
+                :aria-label="appStore.cardDensity === 'compact' ? t('home.densityComfortable') : t('home.densityCompact')"
+                :title="appStore.cardDensity === 'compact' ? t('home.densityComfortable') : t('home.densityCompact')"
                 class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-foreground/[0.06]"
                 :class="[appStore.cardDensity === 'compact' ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
                 @click="appStore.toggleCardDensity()"
@@ -287,7 +291,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
                 <Icon :icon="pageWidthIcon" :width="14" :height="14" />
               </Button>
               <Button
-                variant="outline" size="icon" aria-label="搜索节点"
+                variant="outline" size="icon" :aria-label="t('home.searchNodes')" :title="t('home.searchNodes')"
                 class="sm:hidden w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-foreground/[0.06]"
                 :class="[(mobileSearchOpen || appStore.nodeSearchText) ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
                 @click="toggleMobileSearch"
@@ -296,7 +300,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
               </Button>
               <div class="hidden sm:block relative shrink-0 h-8">
                 <Input
-                  v-model="appStore.nodeSearchText" placeholder="搜索节点名称、地区、系统"
+                  v-model="appStore.nodeSearchText" :placeholder="t('home.searchPlaceholder')"
                   class="transition-all duration-200 placeholder:text-transparent border-none shadow-none w-8 h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-foreground/[0.06] hover:!bg-background/60 focus:w-48 md:focus:w-56 focus:pl-7.5 focus:pr-7 focus:placeholder:text-muted-foreground focus:!bg-background/60 focus:ring-foreground/[0.1]"
                   :class="[appStore.nodeSearchText ? '!w-48 md:!w-56 !pl-7.5 !pr-7 !bg-background/60' : '']"
                 />
@@ -305,7 +309,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
                   class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 />
                 <button
-                  v-if="appStore.nodeSearchText" type="button" aria-label="清除搜索"
+                  v-if="appStore.nodeSearchText" type="button" :aria-label="t('home.clearSearch')"
                   class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   @click="appStore.nodeSearchText = ''"
                 >
@@ -321,7 +325,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
             class="relative sm:hidden -mt-1 pointer-events-auto"
           >
             <Input
-              v-model="appStore.nodeSearchText" placeholder="搜索节点名称、地区、系统"
+              v-model="appStore.nodeSearchText" :placeholder="t('home.searchPlaceholder')"
               class="w-full h-8 pl-7.5 pr-7 border-none shadow-none backdrop-blur-xl backdrop-saturate-150 bg-background/55 rounded-lg ring-1 ring-foreground/[0.08] focus:!bg-background/70"
             />
             <Icon
@@ -329,7 +333,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
               class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground"
             />
             <button
-              v-if="appStore.nodeSearchText" type="button" aria-label="清除搜索"
+              v-if="appStore.nodeSearchText" type="button" :aria-label="t('home.clearSearch')"
               class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               @click="appStore.nodeSearchText = ''"
             >
@@ -344,7 +348,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
               :class="[cardSortKey === opt.key ? 'text-emerald-600 dark:text-emerald-400 bg-background/70' : 'text-muted-foreground']"
               @click="handleCardSort(opt.key)"
             >
-              {{ opt.label }}{{ cardSortKey === opt.key ? (cardSortDir === 1 ? ' ↑' : ' ↓') : '' }}
+              {{ t(opt.labelKey) }}{{ cardSortKey === opt.key ? (cardSortDir === 1 ? ' ↑' : ' ↓') : '' }}
             </button>
           </div>
           <TabsContent v-for="g in allTabs" :key="g.name" :value="g.name" class="pointer-events-auto">
@@ -374,7 +378,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
               @click="handleNodeClick"
             />
             <div v-else class="text-muted-foreground text-center py-8">
-              <Empty description="暂无节点" />
+              <Empty :description="t('home.noNodes')" />
             </div>
           </TabsContent>
         </Tabs>

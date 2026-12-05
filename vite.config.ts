@@ -50,6 +50,8 @@ export default defineConfig({
         manualChunks(id: string) {
           if (id.includes('node_modules/echarts') || id.includes('node_modules/vue-echarts') || id.includes('node_modules/zrender'))
             return 'echarts'
+          if (id.includes('node_modules/world-atlas') || id.includes('node_modules/topojson-client'))
+            return 'world-map'
           if (id.includes('node_modules/@vue/') || id.includes('node_modules/vue-router') || id.includes('node_modules/pinia') || id.includes('node_modules/vue/'))
             return 'vue-vendor'
           if (id.includes('node_modules/reka-ui'))

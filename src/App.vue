@@ -3,6 +3,7 @@ import { nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { Toaster } from '@/components/ui/sonner'
 import { useAppStore } from '@/stores/app'
 import { useNodesStore } from '@/stores/nodes'
+import { useI18n } from '@/utils/i18n'
 import { destroyInitManager, initApp } from '@/utils/init'
 import { initPerfTier } from '@/utils/perfTier'
 import Background from './components/Background.vue'
@@ -14,6 +15,7 @@ import Provider from './components/Provider.vue'
 
 const appStore = useAppStore()
 const nodesStore = useNodesStore()
+const { t } = useI18n()
 
 const isReady = ref(false)
 
@@ -45,9 +47,11 @@ watch(
       if (prev !== undefined && prev !== node.online && canNotify) {
         // eslint-disable-next-line no-new
         new Notification(
-          node.online ? `${node.name} 已恢复在线` : `${node.name} 已离线`,
+          node.online
+            ? t('app.nodeBackOnline', { name: node.name })
+            : t('app.nodeOffline', { name: node.name }),
           {
-            body: `${appStore.publicSettings?.sitename || 'Komari Monitor'} · ${new Date().toLocaleTimeString()}`,
+            body: `${appStore.publicSettings?.sitename || 'Komari Monitor'} · ${new Date().toLocaleTimeString(appStore.lang)}`,
             icon: '/favicon.ico',
             tag: `komari-node-${node.uuid}`,
           },
@@ -64,7 +68,7 @@ watchEffect(() => {
   const total = nodesStore.nodes.length
   if (total > 0) {
     const online = nodesStore.nodes.filter(node => node.online).length
-    document.title = `${sitename} · ${online}/${total} 在线`
+    document.title = t('app.titleOnline', { sitename, online, total })
   }
   else {
     document.title = sitename
@@ -95,7 +99,7 @@ onUnmounted(() => {
 <template>
   <Provider>
     <Background />
-    <div v-if="appStore.enableGlassEffect" class="glass-orbs" aria-hidden="true">
+    <div v-if="appStore.enableGlassEffect && !(appStore.backgroundEnabled && appStore.currentBackgroundUrl)" class="glass-orbs" aria-hidden="true">
       <div class="glass-orb glass-orb-1" />
       <div class="glass-orb glass-orb-2" />
       <div class="glass-orb glass-orb-3" />

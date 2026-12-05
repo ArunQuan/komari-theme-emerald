@@ -5,9 +5,8 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 export type ThemeMode = 'auto' | 'light' | 'dark'
-export type ShaderType = 'bubbles' | 'liquid' | 'none'
 export type PageWidthMode = 'wide' | 'standard' | 'full'
-type Lang = 'zh-CN' | 'en-US'
+export type Lang = 'zh-CN' | 'en-US'
 type NodeViewMode = 'card' | 'list'
 type RpcTransportMode = 'websocket' | 'http'
 
@@ -27,6 +26,10 @@ const BYTE_DECIMALS: ByteDecimalsConfig = {
 
 function isValidThemeMode(value: unknown): value is ThemeMode {
   return value === 'auto' || value === 'light' || value === 'dark'
+}
+
+function isValidLang(value: unknown): value is Lang {
+  return value === 'zh-CN' || value === 'en-US'
 }
 
 function parseAddressFamilyFlags(value: unknown): Record<string, AddressFamilyAvailability> {
@@ -61,18 +64,12 @@ function parseAddressFamilyFlags(value: unknown): Record<string, AddressFamilyAv
 const useAppStore = defineStore('app', () => {
   const loading = ref<boolean>(true)
 
-  // 使用 VueUse 的 useStorageAsync 实现自动持久化
-  const themeMode = useStorageAsync<ThemeMode>('themeMode', 'auto', localStorage)
-  const lang = ref<Lang>('zh-CN')
+  // 使用 VueUse 的 useStorageAsync 实现自动持久化（默认深色主题与简体中文）
+  const themeMode = useStorageAsync<ThemeMode>('themeMode', 'dark', localStorage)
+  const lang = useStorageAsync<Lang>('lang', 'zh-CN', localStorage)
   const publicSettings = ref<PublicSettings>()
   const addressFamilyFlags = computed(() => parseAddressFamilyFlags(publicSettings.value?.theme_settings?.addressFamilyFlags))
   const nodeSelectedGroup = useStorageAsync<string>('nodeSelectedGroup', 'all', localStorage)
-  const shaderType = ref<ShaderType>((localStorage.getItem('shaderType') as ShaderType) || 'bubbles')
-
-  // 同步持久化 shaderType
-  watch(shaderType, (val) => {
-    localStorage.setItem('shaderType', val)
-  })
   const isLoggedIn = ref<boolean>(false)
   const connectionError = ref<boolean>(false)
 
@@ -251,9 +248,10 @@ const useAppStore = defineStore('app', () => {
     return false
   })
 
-  type SummaryCardType = 'memory' | 'disk' | 'finance' | 'traffic' | 'speedUp' | 'speedDown' | 'connections' | 'regions'
-  const VALID_SUMMARY_CARDS: SummaryCardType[] = ['memory', 'disk', 'finance', 'traffic', 'speedUp', 'speedDown', 'connections', 'regions']
-  const DEFAULT_SUMMARY_CARDS: SummaryCardType[] = ['memory', 'disk', 'finance', 'traffic', 'speedUp', 'speedDown']
+  type SummaryCardType = 'nodes' | 'regions' | 'memory' | 'disk' | 'finance' | 'traffic' | 'speedUp' | 'speedDown' | 'connections'
+  const VALID_SUMMARY_CARDS: SummaryCardType[] = ['nodes', 'regions', 'memory', 'disk', 'finance', 'traffic', 'speedUp', 'speedDown', 'connections']
+  const LEGACY_DEFAULT_SUMMARY_CARDS = 'memory,disk,finance,traffic,speedUp,speedDown'
+  const DEFAULT_SUMMARY_CARDS: SummaryCardType[] = ['nodes', 'regions', 'memory', 'disk', 'finance', 'traffic', 'speedUp', 'speedDown']
 
   const summaryCards = computed<SummaryCardType[]>(() => {
     const settings = publicSettings.value?.theme_settings
@@ -262,10 +260,16 @@ const useAppStore = defineStore('app', () => {
       : null
     const configuredSelection = previewSelection || settings?.summaryCards
     if (typeof configuredSelection === 'string' && configuredSelection.trim()) {
-      const parsed = [...new Set(configuredSelection.split(',').map((s: string) => s.trim()).filter((s: string) => VALID_SUMMARY_CARDS.includes(s as SummaryCardType)))] as SummaryCardType[]
-      if (parsed.length > 0) {
-        return parsed.slice(0, 6)
-      }
+      const normalized = configuredSelection
+        .split(',')
+        .map((s: string) => s.trim())
+        .filter((s: string) => VALID_SUMMARY_CARDS.includes(s as SummaryCardType))
+      // 兼容旧版默认 6 卡配置：未自定义时自动升级为新版 8 板块（增加节点在线/离线与地区分布）
+      if (!previewSelection && normalized.join(',') === LEGACY_DEFAULT_SUMMARY_CARDS)
+        return DEFAULT_SUMMARY_CARDS
+      const parsed = [...new Set(normalized)] as SummaryCardType[]
+      if (parsed.length > 0)
+        return parsed.slice(0, 8)
     }
     return DEFAULT_SUMMARY_CARDS
   })
@@ -448,7 +452,13 @@ const useAppStore = defineStore('app', () => {
 
   watch(themeMode, (mode) => {
     if (!isValidThemeMode(mode)) {
-      themeMode.value = 'auto'
+      themeMode.value = 'dark'
+    }
+  }, { immediate: true })
+
+  watch(lang, (value) => {
+    if (!isValidLang(value)) {
+      lang.value = 'zh-CN'
     }
   }, { immediate: true })
 
@@ -472,18 +482,30 @@ const useAppStore = defineStore('app', () => {
 
   function updateThemeMode(mode?: ThemeMode) {
     if (mode) {
-      themeMode.value = isValidThemeMode(mode) ? mode : 'auto'
+      themeMode.value = isValidThemeMode(mode) ? mode : 'dark'
       return
     }
 
     const nextMode: Record<ThemeMode, ThemeMode> = {
-      auto: 'light',
-      light: 'dark',
-      dark: 'auto',
+      dark: 'light',
+      light: 'auto',
+      auto: 'dark',
     }
 
-    const currentMode = isValidThemeMode(themeMode.value) ? themeMode.value : 'auto'
+    const currentMode = isValidThemeMode(themeMode.value) ? themeMode.value : 'dark'
     themeMode.value = nextMode[currentMode]
+  }
+
+  function updateLang(nextLang?: Lang) {
+    if (nextLang) {
+      lang.value = isValidLang(nextLang) ? nextLang : 'zh-CN'
+      return
+    }
+    lang.value = lang.value === 'zh-CN' ? 'en-US' : 'zh-CN'
+  }
+
+  function toggleLang() {
+    updateLang()
   }
 
   function updateLoginState(loggedIn: boolean) {
@@ -539,13 +561,14 @@ const useAppStore = defineStore('app', () => {
     currentBackgroundUrl,
     backgroundBlur,
     backgroundOverlay,
-    shaderType,
     isLoggedIn,
     publicSettings,
     addressFamilyFlags,
     connectionError,
     homeScrollPosition,
     updateThemeMode,
+    updateLang,
+    toggleLang,
     updateLoginState,
   }
 })

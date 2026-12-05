@@ -11,6 +11,7 @@ import { useAppStore } from '@/stores/app'
 import { useNodesStore } from '@/stores/nodes'
 import * as financeHelper from '@/utils/financeHelper'
 import { formatBytesPerSecondWithConfig, formatBytesWithConfig, formatDateTime, formatUptimeWithFormat } from '@/utils/helper'
+import { useI18n } from '@/utils/i18n'
 import { applyOfflineLast, applyPinnedFirst } from '@/utils/nodeSortHelper'
 import { getOSImage, getOSName } from '@/utils/osImageHelper'
 import { getRegionCode, getRegionDisplayName } from '@/utils/regionHelper'
@@ -24,6 +25,8 @@ const router = useRouter()
 
 const appStore = useAppStore()
 const nodesStore = useNodesStore()
+const { t } = useI18n()
+const regionLang = computed<'zh' | 'en'>(() => appStore.lang === 'zh-CN' ? 'zh' : 'en')
 const exchangeRates = ref(financeHelper.DEFAULT_EXCHANGE_RATES)
 const financeBaseCurrency = ref<CurrencyCode>('CNY')
 
@@ -37,7 +40,7 @@ onMounted(async () => {
 
 const formatBytes = (bytes: number) => formatBytesWithConfig(bytes, appStore.byteDecimals)
 const formatBytesPerSecond = (bytes: number) => formatBytesPerSecondWithConfig(bytes, appStore.byteDecimals)
-const formatUptime = (seconds: number) => formatUptimeWithFormat(seconds, 'minute')
+const formatUptime = (seconds: number) => formatUptimeWithFormat(seconds, 'minute', appStore.lang)
 
 const data = computed(() => nodesStore.nodes.find(node => node.uuid === route.params.id))
 
@@ -75,12 +78,14 @@ watch(() => route.params.id, () => {
 })
 
 interface InfoItem {
+  key: string
   label: string
   value: string | undefined
   icon?: string
 }
 
 interface MetricCard {
+  key: string
   label: string
   value: string
   unit?: string
@@ -93,7 +98,7 @@ const CURRENCY_SUFFIX_REGEX = /^(\S.*\S)\s+([A-Z]{3})$/
 
 function formatFinanceMetricValue(amountCNY: number, currency: CurrencyCode): string {
   const targetRate = exchangeRates.value[currency] || 1
-  const formattedValue = financeHelper.formatFinanceAmount(amountCNY * targetRate, currency)
+  const formattedValue = financeHelper.formatFinanceAmount(amountCNY * targetRate, currency, appStore.lang)
   return `${formattedValue.symbol}${formattedValue.value} ${formattedValue.currency}`
 }
 
@@ -141,10 +146,10 @@ const monthlyAverageCostText = computed(() => {
     return '-'
 
   if (Number(data.value.billing_cycle) <= 0)
-    return appStore.lang === 'zh-CN' ? '不适用' : 'N/A'
+    return t('common.notApplicable')
 
   const monthlyAverageCost = financeHelper.calculateMonthlyAverageCostCNY(data.value, exchangeRates.value)
-  return `${formatFinanceMetricValue(monthlyAverageCost, financeBaseCurrency.value)} / 月`
+  return `${formatFinanceMetricValue(monthlyAverageCost, financeBaseCurrency.value)} ${t('common.perMonthSpaced')}`
 })
 
 const remainingTimeText = computed(() => {
@@ -194,26 +199,30 @@ const metricCards = computed<MetricCard[]>(() => {
     const diskVal = ((data.value.disk ?? 0) / (data.value.disk_total || 1) * 100).toFixed(1)
     return [
       {
-        label: 'CPU 负载',
+        key: 'cpu',
+        label: t('detail.cpuLoad'),
         value: cpuVal,
         unit: '%',
         icon: 'tabler:cpu',
       },
       {
-        label: '内存占用',
+        key: 'mem',
+        label: t('detail.memUsage'),
         value: memVal,
         unit: '%',
         icon: 'tabler:cpu-2',
       },
       {
-        label: '硬盘占用',
+        key: 'disk',
+        label: t('detail.diskUsage'),
         value: diskVal,
         unit: '%',
         icon: 'tabler:database',
       },
       {
-        label: '在线时长',
-        value: data.value.online ? formatUptimeWithFormat(data.value.uptime ?? 0, 'hour') : '离线',
+        key: 'uptime',
+        label: t('detail.uptimeDuration'),
+        value: data.value.online ? formatUptimeWithFormat(data.value.uptime ?? 0, 'hour', appStore.lang) : t('common.offline'),
         icon: 'tabler:clock',
         valueClass: data.value.online ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive',
       },
@@ -227,26 +236,30 @@ const metricCards = computed<MetricCard[]>(() => {
 
   return [
     {
-      label: '节点价格',
+      key: 'price',
+      label: t('detail.nodePrice'),
       value: nodePrice.value,
       unit: nodePrice.unit,
       icon: 'tabler:cash',
     },
     {
-      label: '月均支出',
+      key: 'monthly',
+      label: t('detail.monthlyCost'),
       value: monthlyAverageCost.value,
       unit: monthlyAverageCost.unit,
       icon: 'tabler:receipt-2',
     },
     {
-      label: '剩余时间',
+      key: 'remainingTime',
+      label: t('detail.remainingTime'),
       value: remainingTime.value,
       unit: remainingTime.unit,
       icon: 'tabler:calendar-dollar',
       valueClass: remainingTimeValueClass.value,
     },
     {
-      label: '剩余价值',
+      key: 'remainingValue',
+      label: t('detail.remainingValue'),
       value: remainingValue.value,
       unit: remainingValue.unit,
       icon: 'tabler:coins',
@@ -255,23 +268,23 @@ const metricCards = computed<MetricCard[]>(() => {
 })
 
 const hardwareInfo = computed<InfoItem[]>(() => [
-  { label: 'CPU', value: data.value ? `${data.value.cpu_name} (x${data.value.cpu_cores})` : '-', icon: 'tabler:cpu' },
-  { label: '架构', value: data.value?.arch ?? '-', icon: 'tabler:binary-tree-2' },
-  { label: '虚拟化', value: data.value?.virtualization ?? '-', icon: 'tabler:server-2' },
-  { label: 'GPU', value: data.value?.gpu_name || '-', icon: 'tabler:device-desktop-analytics' },
+  { key: 'cpu', label: 'CPU', value: data.value ? `${data.value.cpu_name} (x${data.value.cpu_cores})` : '-', icon: 'tabler:cpu' },
+  { key: 'arch', label: t('detail.arch'), value: data.value?.arch ?? '-', icon: 'tabler:binary-tree-2' },
+  { key: 'virt', label: t('detail.virtualization'), value: data.value?.virtualization ?? '-', icon: 'tabler:server-2' },
+  { key: 'gpu', label: 'GPU', value: data.value?.gpu_name || '-', icon: 'tabler:device-desktop-analytics' },
 ])
 
 const systemInfo = computed<InfoItem[]>(() => [
-  { label: '操作系统', value: data.value?.os ?? '-', icon: 'tabler:device-desktop' },
-  { label: '内核版本', value: data.value?.kernel_version ?? '-', icon: 'tabler:code' },
-  { label: '运行时间', value: formatUptime(data.value?.uptime ?? 0), icon: 'tabler:clock' },
-  { label: '最后上报', value: formatDateTime(data.value?.time), icon: 'tabler:clock-check' },
+  { key: 'os', label: t('detail.os'), value: data.value?.os ?? '-', icon: 'tabler:device-desktop' },
+  { key: 'kernel', label: t('detail.kernelVersion'), value: data.value?.kernel_version ?? '-', icon: 'tabler:code' },
+  { key: 'uptime', label: t('detail.uptime'), value: formatUptime(data.value?.uptime ?? 0), icon: 'tabler:clock' },
+  { key: 'reported', label: t('detail.lastReported'), value: formatDateTime(data.value?.time), icon: 'tabler:clock-check' },
 ])
 
 const storageInfo = computed<InfoItem[]>(() => [
-  { label: '内存', value: formatBytes(data.value?.mem_total ?? 0), icon: 'tabler:cpu-2' },
-  { label: '内存交换', value: formatBytes(data.value?.swap_total ?? 0), icon: 'tabler:arrows-exchange' },
-  { label: '硬盘', value: formatBytes(data.value?.disk_total ?? 0), icon: 'tabler:database' },
+  { key: 'mem', label: t('detail.memory'), value: formatBytes(data.value?.mem_total ?? 0), icon: 'tabler:cpu-2' },
+  { key: 'swap', label: t('detail.swap'), value: formatBytes(data.value?.swap_total ?? 0), icon: 'tabler:arrows-exchange' },
+  { key: 'disk', label: t('detail.disk'), value: formatBytes(data.value?.disk_total ?? 0), icon: 'tabler:database' },
 ])
 
 const trafficUsed = computed(() => {
@@ -307,7 +320,7 @@ const trafficUsedPercentage = computed(() => {
 
 const trafficUsageText = computed(() => {
   if (!hasTrafficLimit.value)
-    return '无限流量'
+    return t('common.unlimitedTraffic')
 
   return `${formatBytes(trafficUsed.value)} / ${formatBytes(data.value?.traffic_limit ?? 0)}`
 })
@@ -321,10 +334,10 @@ const trafficProgressStyle = computed(() => ({
   <div class="instance-detail space-y-4">
     <div v-if="!data" class="p-4">
       <CardX>
-        <Empty description="节点不存在或已被删除">
+        <Empty :description="t('detail.notFound')">
           <template #extra>
             <Button @click="router.push('/')">
-              返回首页
+              {{ t('common.backHome') }}
             </Button>
           </template>
         </Empty>
@@ -333,18 +346,18 @@ const trafficProgressStyle = computed(() => ({
 
     <template v-else>
       <div class="px-4 flex gap-4 items-center">
-        <Button variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background" @click="router.push('/')">
+        <Button variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background" :aria-label="t('common.backHome')" @click="router.push('/')">
           <Icon icon="tabler:arrow-left" :width="16" :height="16" />
         </Button>
         <div class="text-lg font-bold flex gap-2 items-center">
           <img
-            :src="`/images/flags/${getRegionCode(data.region)}.svg`" :alt="getRegionDisplayName(data.region)"
+            :src="`/images/flags/${getRegionCode(data.region)}.svg`" :alt="getRegionDisplayName(data.region, regionLang)"
             class="size-6"
           >
           <span>{{ data.name }}</span>
         </div>
         <Badge :variant="data.online ? 'default' : 'destructive'" class="text-xs !rounded">
-          {{ data.online ? '在线' : '离线' }}
+          {{ data.online ? t('common.online') : t('common.offline') }}
         </Badge>
         <div class="ml-auto flex items-center gap-1">
           <span v-if="currentIndex > -1" class="text-xs text-muted-foreground mr-1">
@@ -352,14 +365,14 @@ const trafficProgressStyle = computed(() => ({
           </span>
           <Button
             variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background"
-            :disabled="!prevNode" :title="prevNode ? `上一台：${prevNode.name}（←）` : '已是第一台'"
+            :disabled="!prevNode" :title="prevNode ? t('detail.prevNode', { name: prevNode.name }) : t('detail.firstNode')"
             @click="switchNode(prevNode)"
           >
             <Icon icon="tabler:chevron-left" :width="16" :height="16" />
           </Button>
           <Button
             variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background"
-            :disabled="!nextNode" :title="nextNode ? `下一台：${nextNode.name}（→）` : '已是最后一台'"
+            :disabled="!nextNode" :title="nextNode ? t('detail.nextNode', { name: nextNode.name }) : t('detail.lastNode')"
             @click="switchNode(nextNode)"
           >
             <Icon icon="tabler:chevron-right" :width="16" :height="16" />
@@ -369,7 +382,7 @@ const trafficProgressStyle = computed(() => ({
 
       <div class="px-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <CardX
-          v-for="item in metricCards" :key="item.label" hoverable size="small"
+          v-for="item in metricCards" :key="item.key" hoverable size="small"
           class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur"
           content-class="h-full !p-3"
         >
@@ -398,42 +411,42 @@ const trafficProgressStyle = computed(() => ({
 
       <div class="px-4 gap-4 grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-4">
         <CardX
-          title="硬件信息" size="small"
+          :title="t('detail.hardwareInfo')" size="small"
           class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur"
         >
           <div class="gap-3 grid grid-cols-3">
             <div
-              v-for="(item, index) in hardwareInfo" :key="item.label"
+              v-for="(item, index) in hardwareInfo" :key="item.key"
               class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 p-2" :class="!index && 'col-span-3'"
             >
-              <div class="flex gap-1 items-center text-muted-foreground">
-                <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" />
-                <span class="text-xs sm:text-sm">{{ item.label }}</span>
+              <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
+                <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" class="shrink-0" />
+                <span class="text-xs truncate">{{ item.label }}</span>
               </div>
-              <span class="text-xs sm:text-sm break-all">{{ item.value }}</span>
+              <span class="text-xs sm:text-sm break-words">{{ item.value }}</span>
             </div>
           </div>
         </CardX>
 
         <CardX
-          title="系统信息" size="small"
+          :title="t('detail.systemInfo')" size="small"
           class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur"
         >
           <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
             <div
-              v-for="item in systemInfo" :key="item.label"
+              v-for="item in systemInfo" :key="item.key"
               class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 p-2"
             >
-              <div class="flex gap-1 items-center text-muted-foreground">
-                <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" />
-                <span class="text-xs sm:text-sm">{{ item.label }}</span>
+              <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
+                <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" class="shrink-0" />
+                <span class="text-xs truncate">{{ item.label }}</span>
               </div>
               <div class="flex min-w-0 gap-2 items-center">
                 <img
-                  v-if="item.label === '操作系统'" :src="getOSImage(data.os)" :alt="getOSName(data.os)"
+                  v-if="item.key === 'os'" :src="getOSImage(data.os)" :alt="getOSName(data.os)"
                   class="size-5 shrink-0"
                 >
-                <span class="text-xs sm:text-sm break-all">
+                <span class="text-xs sm:text-sm break-words">
                   {{ item.value }}
                 </span>
               </div>
@@ -442,25 +455,25 @@ const trafficProgressStyle = computed(() => ({
         </CardX>
 
         <CardX
-          title="存储信息" size="small"
+          :title="t('detail.storageInfo')" size="small"
           class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur"
         >
           <div class="gap-3 grid grid-cols-3">
             <div
-              v-for="item in storageInfo" :key="item.label"
+              v-for="item in storageInfo" :key="item.key"
               class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 p-2"
             >
-              <div class="flex gap-1 items-center text-muted-foreground">
-                <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" />
-                <span class="text-xs sm:text-sm">{{ item.label }}</span>
+              <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
+                <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" class="shrink-0" />
+                <span class="text-xs truncate">{{ item.label }}</span>
               </div>
-              <span class="text-xs sm:text-sm break-all">{{ item.value }}</span>
+              <span class="text-xs sm:text-sm break-words">{{ item.value }}</span>
             </div>
           </div>
         </CardX>
 
         <CardX
-          title="网络信息" size="small"
+          :title="t('detail.networkInfo')" size="small"
           class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-foreground/[0.06] shadow-sm glass-hover-blur"
           content-class="pt-0"
         >
@@ -473,23 +486,23 @@ const trafficProgressStyle = computed(() => ({
               />
               <div class="relative flex flex-col gap-1.5 tabular-nums">
                 <div class="flex flex-wrap gap-1 items-center text-muted-foreground">
-                  <Icon icon="tabler:arrows-up-down" :width="14" :height="14" />
-                  <span class="text-xs sm:text-sm">总流量</span>
+                  <Icon icon="tabler:arrows-up-down" :width="14" :height="14" class="shrink-0" />
+                  <span class="text-xs">{{ t('detail.totalTraffic') }}</span>
                   <div class="flex-1" />
                   <span class="text-[11px] font-medium text-foreground/70">↑ {{
                     formatBytes(data?.net_total_up ?? 0) }} / ↓ {{ formatBytes(data?.net_total_down ?? 0) }}</span>
                 </div>
-                <span class="text-xs sm:text-sm break-all">
+                <span class="text-xs sm:text-sm break-words">
                   {{ trafficUsageText }}
                 </span>
               </div>
             </div>
             <div class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 p-2 tabular-nums">
-              <div class="flex gap-1 items-center text-muted-foreground">
-                <Icon icon="tabler:gauge" :width="14" :height="14" />
-                <span class="text-xs sm:text-sm">网络速率</span>
+              <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
+                <Icon icon="tabler:gauge" :width="14" :height="14" class="shrink-0" />
+                <span class="text-xs truncate">{{ t('detail.networkSpeed') }}</span>
               </div>
-              <span class="text-xs sm:text-sm break-all flex flex-row flex-wrap items-center gap-1.5">
+              <span class="text-xs sm:text-sm break-words flex flex-row flex-wrap items-center gap-1.5">
                 <span class="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
                   <Icon icon="tabler:chevron-up" width="12" height="12" />
                   {{ formatBytesPerSecond(data?.net_out ?? 0) }}

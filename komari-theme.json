@@ -2,7 +2,7 @@
   "name": "Komari Emerald Compact",
   "short": "KomariEmeraldCompact",
   "description": "An emerald theme for Komari",
-  "version": "0.3.14",
+  "version": "0.3.15",
   "author": "Riddle & Tokinx",
   "url": "https://github.com/ArunQuan/komari-theme-emerald",
   "preview": "preview.png",
@@ -68,31 +68,31 @@
       },
       {
         "key": "stopEarth",
-        "name": "停止地球旋转",
+        "name": "暂停地图动画",
         "type": "switch",
         "default": false,
-        "help": "开启后地球默认不自动旋转，用户仍可手动拖拽查看"
+        "help": "开启后暂停世界地图的雷达扫描与飞线动画，保持静态视图"
       },
       {
         "key": "hideEarth",
-        "name": "隐藏地球",
+        "name": "隐藏世界地图",
         "type": "switch",
         "default": false,
-        "help": "隐藏地球后仅显示总览卡片"
+        "help": "隐藏世界地图后仅显示总览卡片"
       },
       {
         "key": "hideGeneralCard",
-        "name": "隐藏头部",
+        "name": "隐藏头部总览",
         "type": "switch",
         "default": false,
-        "help": "隐藏地球和总览卡片"
+        "help": "隐藏世界地图和总览卡片"
       },
       {
         "key": "summaryCards",
         "name": "总览卡片选择",
         "type": "string",
-        "default": "memory,disk,finance,traffic,speedUp,speedDown",
-        "help": "自定义显示哪 6 个总览卡片，可选：memory(内存), disk(硬盘), finance(剩余价值), traffic(累计流量), speedUp(实时上行), speedDown(实时下行), connections(连接数), regions(地区分布)。用英文逗号分隔，选择 6 个"
+        "default": "nodes,regions,memory,disk,finance,traffic,speedUp,speedDown",
+        "help": "自定义显示最多 8 个总览卡片，可选：nodes(节点状态), regions(地区分布), memory(内存), disk(硬盘), finance(剩余价值), traffic(累计流量), speedUp(实时上行), speedDown(实时下行), connections(连接数)。用英文逗号分隔"
       },
       {
         "key": "nodeCardMinWidth",
