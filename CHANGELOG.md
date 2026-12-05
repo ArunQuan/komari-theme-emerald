@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.14 - 2026-12-05
+
+### Performance & Refactoring
+
+- Replaced the 1,550-line static `regionHelper.ts` table with `Intl.DisplayNames` + flag codepoint conversion + concise display overrides and search aliases (shrinking `nodeSortHelper` chunk by 85%), and pruned unused exports/classes across `api.ts`, `rpc.ts`, `tagHelper.ts`, `osImageHelper.ts`, and `src/utils/rpc.md` (~2,853 net lines removed with zero feature loss).
+- Extracted shared WebGL fullscreen runner `useFullscreenShader` for `ShaderBackground` and `ShaderBackgroundLiquid`, eliminating per-frame `clientWidth`/`clientHeight` layout reflows.
+- Parallelized the 4-step cold-start waterfall in `init.ts` into a single parallel round-trip while preserving private-site `401` redirects.
+- Accelerated hot paths with integer `parseIsoTimeMs`, pre-indexed `(client, task_id)` ping stats + per-snapshot caching in `useNodePingStats.ts`, `O(N)` sliding-window `cutPeakValues` + native timestamps in `recordHelper.ts`, and precomputed 3D Bézier points + projection caching in `NodeEarthGlobe.vue`.
+
 ## v0.3.13 - 2026-12-04
 
 ### Fixed
