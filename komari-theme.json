@@ -2,7 +2,7 @@
   "name": "Komari Emerald Compact",
   "short": "KomariEmeraldCompact",
   "description": "An emerald theme for Komari",
-  "version": "0.3.16",
+  "version": "0.3.17",
   "author": "Riddle & Tokinx",
   "url": "https://github.com/ArunQuan/komari-theme-emerald",
   "preview": "preview.png",
@@ -18,7 +18,7 @@
         "key": "dataUpdateInterval",
         "name": "数据更新间隔",
         "type": "number",
-        "default": 3,
+        "default": 2,
         "help": "实时数据刷新间隔，单位：秒（建议 1-10 秒）"
       },
       {
