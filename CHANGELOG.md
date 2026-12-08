@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.1 - 2026-12-09
+
+### Fixed
+
+- Fixed historical load charts failing with `Unexpected token '<', "<!doctype "... is not valid JSON` on Komari 1.4.x: removed unsupported `temperature` key from `public:queryMetrics` (with automatic retry stripping any unknown metric key on future backends) and added missing `|| '/api'` fallback plus JSON content-type guard on the `/records/load` fallback endpoint.
+
 ## v1.0.0 - 2026-12-08
 
 Initial standalone release of **Komari Meridian（经纬）** — a full visual, map-engine, and interaction reimagining inspired by [Tokinx/komari-theme-emerald](https://github.com/Tokinx/komari-theme-emerald).

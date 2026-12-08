@@ -179,14 +179,13 @@ interface MetricQueryResponse {
   series: MetricSeries[]
 }
 
-/** 历史图表需要的 metric key 及其对应的记录字段 */
+/** 历史图表需要的 metric key 及其对应的记录字段（与 Komari 1.2.5+ ~ 1.4.x metric store 保持一致） */
 const LOAD_METRIC_FIELDS: Record<string, keyof RecordFormat> = {
   'cpu.usage': 'cpu',
   'gpu.usage': 'gpu',
   'load.average': 'load',
   'memory.used': 'ram',
   'swap.used': 'swap',
-  'temperature': 'temp',
   'disk.used': 'disk',
   'net.in.rate': 'net_in',
   'net.out.rate': 'net_out',
@@ -196,6 +195,8 @@ const LOAD_METRIC_FIELDS: Record<string, keyof RecordFormat> = {
   'connections.tcp': 'connections',
   'connections.udp': 'connections_udp',
 }
+
+const UNKNOWN_METRIC_KEY_RE = /unknown metric key:\s*([\w.-]+)/i
 
 /** 将 metric 序列按时间聚合为图表记录行 */
 function metricSeriesToRecords(seriesList: MetricSeries[]): RecordFormat[] {
@@ -248,19 +249,34 @@ function metricSeriesToRecords(seriesList: MetricSeries[]): RecordFormat[] {
   return result
 }
 
-/** 优先从 metric store 获取历史数据（服务端降采样），不可用时返回 null 走旧接口 */
+/** 优先从 metric store 获取历史数据（服务端降采样），若遇单个未知 key 自动剔除重试，不可用时返回 null 走旧接口 */
 async function fetchHistoryFromMetrics(hours: number): Promise<RecordFormat[] | null> {
-  const result = await rpc.getClient().call<MetricQueryResponse>('public:queryMetrics', {
-    metric_keys: Object.keys(LOAD_METRIC_FIELDS),
-    entity_id: props.uuid,
-    hours,
-    downsample: true,
-    max_points: 500,
-    aggregation: 'avg',
-  })
+  let keys = Object.keys(LOAD_METRIC_FIELDS)
+  for (let attempt = 0; attempt < 3 && keys.length > 0; attempt++) {
+    try {
+      const result = await rpc.getClient().call<MetricQueryResponse>('public:queryMetrics', {
+        metric_keys: keys,
+        entity_id: props.uuid,
+        hours,
+        downsample: true,
+        max_points: 500,
+        aggregation: 'avg',
+      })
 
-  const records = metricSeriesToRecords(result?.series ?? [])
-  return records.length ? records : null
+      const records = metricSeriesToRecords(result?.series ?? [])
+      return records.length ? records : null
+    }
+    catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      const match = UNKNOWN_METRIC_KEY_RE.exec(msg)
+      if (match?.[1] && keys.includes(match[1])) {
+        keys = keys.filter(k => k !== match[1])
+        continue
+      }
+      throw err
+    }
+  }
+  return null
 }
 
 function statusToRecordFormat(records: StatusRecord[]): RecordFormat[] {
@@ -355,11 +371,16 @@ async function fetchHistoryData() {
     return
 
   try {
-    const apiBase = import.meta.env.VITE_API_BASE
-    const response = await fetch(`${apiBase}/records/load?uuid=${props.uuid}&hours=${hours}`)
+    const apiBase = import.meta.env.VITE_API_BASE || '/api'
+    const response = await fetch(`${apiBase}/records/load?uuid=${encodeURIComponent(props.uuid)}&hours=${hours}`)
 
     if (!response.ok) {
       throw new Error(`HTTP error: ${response.status}`)
+    }
+
+    const contentType = response.headers.get('content-type') || ''
+    if (!contentType.includes('application/json')) {
+      throw new Error(t('common.fetchFailed'))
     }
 
     const resp = await response.json()
