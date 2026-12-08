@@ -31,8 +31,8 @@ const chartThemeColors = computed(() => ({
   textTertiary: isDark.value ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.35)',
   borderColor: isDark.value ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.06)',
   splitLineColor: isDark.value ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)',
-  tooltipBg: isDark.value ? 'rgba(40, 40, 40, 0.95)' : 'rgba(255, 255, 255, 0.8)',
-  tooltipShadow: isDark.value ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
+  tooltipBg: isDark.value ? 'rgba(24, 26, 32, 0.88)' : 'rgba(255, 255, 255, 0.88)',
+  tooltipShadow: isDark.value ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.1)',
   crosshairColor: isDark.value ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.1)',
 }))
 
@@ -521,13 +521,13 @@ const baseTooltipConfig = computed(() => ({
   backgroundColor: chartThemeColors.value.tooltipBg,
   borderColor: 'transparent',
   borderWidth: 0,
-  borderRadius: 6,
+  borderRadius: 12,
   textStyle: {
     color: chartThemeColors.value.text,
     fontSize: 12,
     lineHeight: 20,
   },
-  extraCssText: `backdrop-filter: blur(5px);z-index:9;box-shadow:0 0 0 1px ${chartThemeColors.value.tooltipShadow}, 0 0 16px ${chartThemeColors.value.tooltipShadow}`,
+  extraCssText: `backdrop-filter: blur(18px) saturate(1.7);z-index:9;box-shadow:0 0 0 1px ${chartThemeColors.value.tooltipShadow}, 0 12px 28px -6px ${chartThemeColors.value.tooltipShadow}`,
   axisPointer: {
     type: 'cross' as const,
     crossStyle: {
@@ -711,28 +711,28 @@ onBeforeUnmount(() => {
   <div class="flex flex-col gap-4">
     <!-- 时间选择器 -->
     <Tabs v-model="selectedView" class="w-full items-center">
-      <div class="min-w-0 flex-1 overflow-x-auto rounded-sm pointer-events-auto">
-        <TabsList class="w-max h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-glass-border shadow-sm">
+      <div class="min-w-0 flex-1 overflow-x-auto rounded-full pointer-events-auto">
+        <TabsList class="apple-segmented w-max h-9 p-[3px] rounded-full">
           <TabsTrigger
             v-for="view in availableViews" :key="view.key" :value="view.key"
-            class="h-6.5 flex-none shrink-0 text-xs border-none data-[state=active]:text-emerald-600 dark:data-[state=active]:text-emerald-400 shadow-none rounded-sm"
+            class="apple-segmented-trigger h-7 flex-none shrink-0 px-3 text-xs font-medium border-none shadow-none rounded-full"
           >
             {{ view.label }}
           </TabsTrigger>
         </TabsList>
       </div>
       <div class="md:flex-1" />
-      <div class="flex gap-2 items-center">
+      <div v-if="tasks.length > 0" class="apple-segmented rounded-full p-[3px] h-9 flex gap-0.5 items-center shrink-0">
         <Button
-          variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-glass-border hover:ring-glass-border-hover"
-          :class="selectedTaskIds.length === tasks.length ? 'shadow-[0_0_0_2px] shadow-emerald-500/15 text-emerald-600 dark:text-emerald-400' : ''"
+          variant="ghost" size="xs" class="h-7 px-3 rounded-full border-none shadow-none text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-transparent"
+          :class="selectedTaskIds.length === tasks.length ? 'apple-control-active !text-emerald-600 dark:!text-emerald-400' : ''"
           @click="showAllTasks"
         >
           {{ t('pingChart.selectAll') }}
         </Button>
         <Button
-          variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-glass-border hover:ring-glass-border-hover"
-          :class="!selectedTaskIds.length && 'shadow-[0_0_0_2px] shadow-emerald-500/15 text-emerald-600 dark:text-emerald-400'"
+          variant="ghost" size="xs" class="h-7 px-3 rounded-full border-none shadow-none text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-transparent"
+          :class="selectedTaskIds.length === 0 ? 'apple-control-active !text-foreground' : ''"
           @click="hideAllTasks"
         >
           {{ t('pingChart.deselectAll') }}
@@ -757,7 +757,7 @@ onBeforeUnmount(() => {
         >
           <div
             v-for="task in latestValues" :key="task.id"
-            class="p-2 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 hover:ring-glass-border-hover hover:shadow-md flex gap-3 cursor-pointer select-none transition-all items-center ring-1 ring-glass-border glass-hover-blur"
+            class="apple-surface apple-surface-interactive p-2.5 rounded-2xl flex gap-3 cursor-pointer select-none items-center"
             :class="[!selectedTaskIds.includes(task.id) && 'opacity-35']"
             @click="toggleTask(task.id)"
           >
@@ -839,24 +839,24 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- 图表控制开关 -->
-        <div class="flex flex-wrap gap-4 items-center py-2 justify-between">
+        <div class="flex flex-wrap gap-4 items-center py-1 justify-between">
           <TooltipProvider>
-            <div class="flex gap-2 items-center">
+            <div class="flex gap-1.5 items-center">
               <Button
-                variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-glass-border hover:ring-glass-border-hover"
-                :class="showDelay && 'shadow-[0_0_0_2px] shadow-emerald-500/15 text-emerald-600 dark:text-emerald-400'" @click="showDelay = !showDelay"
+                variant="ghost" size="xs" class="apple-control h-7.5 px-3 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground"
+                :class="showDelay && 'apple-control-active !text-emerald-600 dark:!text-emerald-400'" @click="showDelay = !showDelay"
               >
                 {{ t('pingChart.delay') }}
               </Button>
               <Button
-                variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-glass-border hover:ring-glass-border-hover"
-                :class="showLoss && 'shadow-[0_0_0_2px] shadow-emerald-500/15 text-emerald-600 dark:text-emerald-400'" @click="showLoss = !showLoss"
+                variant="ghost" size="xs" class="apple-control h-7.5 px-3 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground"
+                :class="showLoss && 'apple-control-active !text-emerald-600 dark:!text-emerald-400'" @click="showLoss = !showLoss"
               >
                 {{ t('pingChart.loss') }}
               </Button>
               <Button
-                variant="ghost" size="xs" class="h-7 rounded-lg backdrop-blur-xl backdrop-saturate-150 bg-background/40 hover:bg-background/60 border-none ring-1 ring-glass-border hover:ring-glass-border-hover"
-                :class="cutPeak && 'shadow-[0_0_0_2px] shadow-emerald-500/15 text-emerald-600 dark:text-emerald-400'" @click="cutPeak = !cutPeak"
+                variant="ghost" size="xs" class="apple-control h-7.5 px-3 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground"
+                :class="cutPeak && 'apple-control-active !text-emerald-600 dark:!text-emerald-400'" @click="cutPeak = !cutPeak"
               >
                 {{ t('pingChart.smoothPeak') }}
               </Button>
@@ -865,7 +865,7 @@ onBeforeUnmount(() => {
                 @update:open="(open) => smoothInfoTooltipOpen = open"
               >
                 <TooltipTrigger as-child>
-                  <Button variant="ghost" size="icon-xs" class="text-slate-500" @click.stop="toggleSmoothInfoTooltip">
+                  <Button variant="ghost" size="icon-xs" class="text-muted-foreground/70 hover:text-foreground rounded-full" @click.stop="toggleSmoothInfoTooltip">
                     <Icon icon="tabler:info-circle" :width="14" :height="14" />
                   </Button>
                 </TooltipTrigger>
@@ -878,7 +878,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- 图表 -->
-        <div class="h-80 bg-background/40 backdrop-blur-xl backdrop-saturate-150 p-4 rounded-lg ring-1 ring-glass-border shadow-sm glass-hover-blur">
+        <div class="apple-surface h-80 p-4 rounded-2xl">
           <VChart :option="pingChartOption" autoresize />
         </div>
       </template>

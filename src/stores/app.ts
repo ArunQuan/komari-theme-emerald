@@ -248,10 +248,9 @@ const useAppStore = defineStore('app', () => {
     return false
   })
 
-  type SummaryCardType = 'nodes' | 'regions' | 'memory' | 'disk' | 'finance' | 'traffic' | 'speedUp' | 'speedDown' | 'connections'
-  const VALID_SUMMARY_CARDS: SummaryCardType[] = ['nodes', 'regions', 'memory', 'disk', 'finance', 'traffic', 'speedUp', 'speedDown', 'connections']
-  const FLEXIBLE_ROW3_CARDS: SummaryCardType[] = ['finance', 'traffic', 'connections']
-  const DEFAULT_ROW3_CARDS: SummaryCardType[] = ['finance', 'traffic']
+  type SummaryCardType = 'regions' | 'nodes' | 'memory' | 'disk' | 'traffic' | 'connections' | 'finance' | 'speedUp' | 'speedDown'
+  const VALID_SUMMARY_CARDS: SummaryCardType[] = ['regions', 'nodes', 'memory', 'disk', 'traffic', 'connections', 'finance', 'speedUp', 'speedDown']
+  const DEFAULT_SUMMARY_CARDS: SummaryCardType[] = ['regions', 'nodes', 'memory', 'disk', 'traffic', 'connections', 'speedUp', 'speedDown']
 
   const summaryCards = computed<SummaryCardType[]>(() => {
     const settings = publicSettings.value?.theme_settings
@@ -270,32 +269,12 @@ const useAppStore = defineStore('app', () => {
       }
     }
 
-    // 第 1 行（节点状态 + 地区分布）、第 2 行（内存 + 硬盘）、第 4 行（实时上行 + 实时下行）固定；
-    // 第 3 行左右两格从弹性候选池（剩余价值 / 累计流量 / 连接数）中选取 2 张：
-    // - 若后台仅专门配置了第 3 行（<= 2 项），尊重其左右顺序；
-    // - 若后台为旧版全量列表（如历史乱序 6~8 卡），按标准优先级自动归整（优先 剩余价值 | 累计流量）。
-    const selectedFlexible = parsed.filter(card => FLEXIBLE_ROW3_CARDS.includes(card))
-    const row3: SummaryCardType[] = parsed.length <= 2
-      ? [...selectedFlexible.slice(0, 2)]
-      : FLEXIBLE_ROW3_CARDS.filter(card => selectedFlexible.includes(card)).slice(0, 2)
+    // 尊重后台配置的卡片数量与顺序（支持 1-8 张任意组合，NodeGeneralCards 自动铺满无留白）；
+    // 未配置或全部无效时回退至默认 4×2 黄金顺序。
+    if (parsed.length > 0)
+      return parsed.slice(0, 8)
 
-    for (const fallback of [...DEFAULT_ROW3_CARDS, ...FLEXIBLE_ROW3_CARDS]) {
-      if (row3.length >= 2)
-        break
-      if (!row3.includes(fallback))
-        row3.push(fallback)
-    }
-
-    return [
-      'nodes',
-      'regions',
-      'memory',
-      'disk',
-      row3[0]!,
-      row3[1]!,
-      'speedUp',
-      'speedDown',
-    ]
+    return [...DEFAULT_SUMMARY_CARDS]
   })
 
   const nodeCardMinWidth = computed<number>(() => {

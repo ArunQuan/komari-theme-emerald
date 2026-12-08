@@ -1,7 +1,7 @@
 {
   "name": "komari-theme-emerald",
   "type": "module",
-  "version": "0.3.17",
+  "version": "0.3.18",
   "packageManager": "bun@1.4.4",
   "author": {
     "name": "Tokinx",
@@ -34,19 +34,16 @@
     "pinia": "^3.0.4",
     "reka-ui": "^2.6.1",
     "tailwind-merge": "^3.4.0",
-    "topojson-client": "^3.1.0",
     "vue": "^3.5.28",
     "vue-echarts": "^8.0.1",
     "vue-router": "^5.0.2",
-    "vue-sonner": "^2.0.9",
-    "world-atlas": "^2.0.2"
+    "vue-sonner": "^2.0.9"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^7.4.3",
     "@tailwindcss/vite": "^4.1.16",
     "@tsconfig/node24": "^24.0.4",
     "@types/node": "^24.10.13",
-    "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-vue": "^6.0.4",
     "@vue/tsconfig": "^0.8.1",
     "archiver": "^7.0.1",

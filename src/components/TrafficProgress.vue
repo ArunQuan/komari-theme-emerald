@@ -65,17 +65,17 @@ const progressHeight = computed(() => {
 
 <template>
   <div class="traffic-progress">
-    <div v-if="isDualColorMode" class="traffic-progress__rail bg-muted" :style="{ height: progressHeight }">
-      <div class="traffic-progress__fill bg-green-600" :style="{ width: `${uploadPercentage}%` }" />
+    <div v-if="isDualColorMode" class="traffic-progress__rail bg-foreground/[0.08] dark:bg-white/[0.1]" :style="{ height: progressHeight }">
+      <div class="traffic-progress__fill bg-gradient-to-r from-emerald-500 to-teal-400" :style="{ width: `${uploadPercentage}%` }" />
       <div
-        class="traffic-progress__fill traffic-progress__fill--last bg-blue-600"
+        class="traffic-progress__fill traffic-progress__fill--last bg-gradient-to-r from-sky-500 to-blue-400"
         :style="{ width: `${downloadPercentage}%` }"
       />
     </div>
 
-    <div v-else class="traffic-progress__rail bg-muted" :style="{ height: progressHeight }">
+    <div v-else class="traffic-progress__rail bg-foreground/[0.08] dark:bg-white/[0.1]" :style="{ height: progressHeight }">
       <div
-        class="traffic-progress__fill traffic-progress__fill--last bg-green-600"
+        class="traffic-progress__fill traffic-progress__fill--last bg-gradient-to-r from-emerald-500 to-teal-400"
         :style="{ width: `${totalPercentage}%` }"
       />
     </div>

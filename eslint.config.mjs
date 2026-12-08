@@ -4,6 +4,7 @@ export default antfu(
   {
     formatters: true,
     vue: true,
+    ignores: ['src/assets/world-pacific-svg.json'],
   },
   {
     files: ['build/**/*.ts'],

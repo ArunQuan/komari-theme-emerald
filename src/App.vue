@@ -147,46 +147,46 @@ onUnmounted(() => {
 .glass-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
+  filter: blur(110px);
 }
 
 .glass-orb-1 {
-  width: 50vw;
-  height: 50vh;
-  top: -10%;
-  left: -5%;
-  background: oklch(0.6 0.18 240 / 0.4);
-  animation: orb-float-1 18s ease-in-out infinite alternate;
+  width: 54vw;
+  height: 54vh;
+  top: -16%;
+  left: -8%;
+  background: oklch(1 0 0 / 0.85);
+  animation: orb-float-1 22s ease-in-out infinite alternate;
 }
 
 .glass-orb-2 {
-  width: 40vw;
-  height: 45vh;
-  bottom: -5%;
-  right: -5%;
-  background: oklch(0.65 0.15 170 / 0.35);
-  animation: orb-float-2 22s ease-in-out infinite alternate;
+  width: 48vw;
+  height: 48vh;
+  bottom: -12%;
+  right: -8%;
+  background: oklch(0.865 0.002 260 / 0.45);
+  animation: orb-float-2 26s ease-in-out infinite alternate;
 }
 
 .glass-orb-3 {
-  width: 35vw;
-  height: 35vh;
-  top: 30%;
-  left: 40%;
-  background: oklch(0.68 0.14 310 / 0.3);
-  animation: orb-float-3 25s ease-in-out infinite alternate;
+  width: 42vw;
+  height: 42vh;
+  top: 24%;
+  left: 34%;
+  background: oklch(0.92 0.002 260 / 0.42);
+  animation: orb-float-3 30s ease-in-out infinite alternate;
 }
 
 .dark .glass-orb-1 {
-  background: oklch(0.35 0.1 240 / 0.25);
+  background: oklch(0.48 0.003 260 / 0.14);
 }
 
 .dark .glass-orb-2 {
-  background: oklch(0.3 0.08 200 / 0.2);
+  background: oklch(0.36 0.003 260 / 0.14);
 }
 
 .dark .glass-orb-3 {
-  background: oklch(0.28 0.07 260 / 0.18);
+  background: oklch(0.56 0.002 260 / 0.09);
 }
 
 @keyframes orb-float-1 {

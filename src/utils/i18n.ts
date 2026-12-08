@@ -38,6 +38,9 @@ const ZH_CN = {
   'header.notifyUnsupportedToast': '当前浏览器不支持桌面通知',
   'header.notifyDeniedToast': '通知权限被拒绝，请在浏览器站点设置中允许通知',
   'header.notifyEnabledToast': '已开启掉线通知：节点离线/恢复时会收到桌面提醒',
+  'header.liveStatusAllOnline': '全部在线',
+  'header.liveStatusCount': '{online}/{total} 在线',
+  'header.liveStatusTooltip': '在线率 {rate}% · 点击查看全部节点',
 
   // General Summary Cards
   'summary.nodeStatus': '节点状态',
@@ -63,6 +66,14 @@ const ZH_CN = {
   // World Map
   'map.clearRegionFilter': '点击取消筛选 {region}',
   'map.filterRegion': '点击筛选 {region} 地区节点',
+  'map.regionOnlineCount': '{online}/{total} 在线',
+  'map.moreNodes': '还有 {count} 台，点击筛选查看',
+  'map.clickToFilterHint': '点击筛选该地区节点',
+  'map.clickToClearHint': '再次点击取消筛选',
+  'map.showLabels': '显示地区标签',
+  'map.hideLabels': '隐藏地区标签',
+  'map.liveMesh': '{count} 地区互联',
+  'map.filteringRegion': '已筛选：{region}',
 
   // HomeView
   'home.allNodes': '全部节点',
@@ -74,9 +85,13 @@ const ZH_CN = {
   'home.pageWidthStandard': '页面宽度：经典 1280px（点击切换）',
   'home.pageWidthWide': '页面宽度：自适应宽屏（点击切换）',
   'home.searchNodes': '搜索节点',
+  'home.searchShort': '搜索节点…',
   'home.searchPlaceholder': '搜索节点名称、地区、系统',
+  'home.searchShortcutHint': '搜索节点（按 / 或 ⌘K 聚焦）',
   'home.clearSearch': '清除搜索',
   'home.noNodes': '暂无节点',
+  'home.noMatchingNodes': '当前筛选条件下暂无匹配节点',
+  'home.resetFilters': '重置筛选',
 
   // Sort / Table Columns
   'sort.status': '状态',
@@ -204,6 +219,9 @@ const ZH_CN = {
   'visitor.tablet': '平板电脑',
   'visitor.unknownBrowser': '未知浏览器',
   'visitor.toggleTitle': '点击展开或收起访客信息',
+  'visitor.copyIp': '复制 IP 地址',
+  'visitor.ipCopied': '已复制 IP：{ip}',
+  'visitor.copyFailed': '复制失败',
 } as const
 
 export type MessageKey = keyof typeof ZH_CN
@@ -244,6 +262,9 @@ const EN_US: Record<MessageKey, string> = {
   'header.notifyUnsupportedToast': 'Desktop notifications are not supported in this browser',
   'header.notifyDeniedToast': 'Notification permission denied. Please allow it in site settings.',
   'header.notifyEnabledToast': 'Offline alerts enabled: you will be notified when nodes go offline or recover',
+  'header.liveStatusAllOnline': 'All Online',
+  'header.liveStatusCount': '{online}/{total} Online',
+  'header.liveStatusTooltip': 'Availability {rate}% · Click to view all nodes',
 
   // General Summary Cards
   'summary.nodeStatus': 'Node Status',
@@ -269,6 +290,14 @@ const EN_US: Record<MessageKey, string> = {
   // World Map
   'map.clearRegionFilter': 'Clear filter for {region}',
   'map.filterRegion': 'Filter nodes in {region}',
+  'map.regionOnlineCount': '{online}/{total} online',
+  'map.moreNodes': '+{count} more, click to filter',
+  'map.clickToFilterHint': 'Click to filter region',
+  'map.clickToClearHint': 'Click again to clear filter',
+  'map.showLabels': 'Show region labels',
+  'map.hideLabels': 'Hide region labels',
+  'map.liveMesh': '{count} Regions Mesh',
+  'map.filteringRegion': 'Filtered: {region}',
 
   // HomeView
   'home.allNodes': 'All Nodes',
@@ -280,9 +309,13 @@ const EN_US: Record<MessageKey, string> = {
   'home.pageWidthStandard': 'Page Width: Standard 1280px (click to switch)',
   'home.pageWidthWide': 'Page Width: Wide (click to switch)',
   'home.searchNodes': 'Search nodes',
+  'home.searchShort': 'Search...',
   'home.searchPlaceholder': 'Search name, region, OS...',
+  'home.searchShortcutHint': 'Search nodes (Press / or ⌘K)',
   'home.clearSearch': 'Clear search',
   'home.noNodes': 'No nodes found',
+  'home.noMatchingNodes': 'No nodes match the current filters',
+  'home.resetFilters': 'Reset Filters',
 
   // Sort / Table Columns
   'sort.status': 'Status',
@@ -410,6 +443,9 @@ const EN_US: Record<MessageKey, string> = {
   'visitor.tablet': 'Tablet',
   'visitor.unknownBrowser': 'Unknown Browser',
   'visitor.toggleTitle': 'Click to expand or collapse visitor info',
+  'visitor.copyIp': 'Copy IP address',
+  'visitor.ipCopied': 'Copied IP: {ip}',
+  'visitor.copyFailed': 'Failed to copy',
 }
 
 const PLACEHOLDER_REGEX = /\{(\w+)\}/g

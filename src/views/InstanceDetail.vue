@@ -3,7 +3,6 @@ import type { CurrencyCode } from '@/utils/financeHelper'
 import { Icon } from '@iconify/vue'
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CardX } from '@/components/ui/card-x'
 import { Empty } from '@/components/ui/empty'
@@ -345,33 +344,46 @@ const trafficProgressStyle = computed(() => ({
     </div>
 
     <template v-else>
-      <div class="px-4 flex gap-4 items-center">
-        <Button variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background ring-1 ring-glass-border" :aria-label="t('common.backHome')" @click="router.push('/')">
+      <div class="px-4 flex gap-3 items-center">
+        <Button variant="ghost" size="icon-sm" class="apple-control size-8 rounded-full text-foreground/80 hover:text-foreground" :aria-label="t('common.backHome')" @click="router.push('/')">
           <Icon icon="tabler:arrow-left" :width="16" :height="16" />
         </Button>
-        <div class="text-lg font-bold flex gap-2 items-center">
+        <div class="text-lg font-semibold tracking-[-0.02em] flex gap-2 items-center min-w-0">
           <img
             :src="`/images/flags/${getRegionCode(data.region)}.svg`" :alt="getRegionDisplayName(data.region, regionLang)"
-            class="size-6"
+            class="size-6 shrink-0 rounded-[4px] ring-1 ring-black/8 dark:ring-white/12"
           >
-          <span>{{ data.name }}</span>
+          <span class="truncate">{{ data.name }}</span>
         </div>
-        <Badge :variant="data.online ? 'default' : 'destructive'" class="text-xs !rounded">
+        <span
+          class="apple-control inline-flex items-center gap-1.5 h-6.5 px-2.5 rounded-full text-[11px] font-medium shrink-0"
+          :class="data.online ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"
+        >
+          <span class="relative flex size-1.5 shrink-0">
+            <span
+              class="animate-ping absolute inset-0 rounded-full opacity-60"
+              :class="data.online ? 'bg-emerald-500' : 'bg-rose-500'"
+            />
+            <span
+              class="relative inline-flex size-1.5 rounded-full"
+              :class="data.online ? 'bg-emerald-500' : 'bg-rose-500'"
+            />
+          </span>
           {{ data.online ? t('common.online') : t('common.offline') }}
-        </Badge>
-        <div class="ml-auto flex items-center gap-1">
-          <span v-if="currentIndex > -1" class="text-xs text-muted-foreground mr-1">
+        </span>
+        <div class="ml-auto flex items-center gap-1.5 shrink-0">
+          <span v-if="currentIndex > -1" class="text-xs text-muted-foreground mr-1 tabular-nums">
             {{ currentIndex + 1 }} / {{ orderedNodes.length }}
           </span>
           <Button
-            variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background ring-1 ring-glass-border"
+            variant="ghost" size="icon-sm" class="apple-control size-8 rounded-full text-foreground/80 hover:text-foreground"
             :disabled="!prevNode" :title="prevNode ? t('detail.prevNode', { name: prevNode.name }) : t('detail.firstNode')"
             @click="switchNode(prevNode)"
           >
             <Icon icon="tabler:chevron-left" :width="16" :height="16" />
           </Button>
           <Button
-            variant="ghost" size="icon-sm" class="bg-background/50 hover:bg-background ring-1 ring-glass-border"
+            variant="ghost" size="icon-sm" class="apple-control size-8 rounded-full text-foreground/80 hover:text-foreground"
             :disabled="!nextNode" :title="nextNode ? t('detail.nextNode', { name: nextNode.name }) : t('detail.lastNode')"
             @click="switchNode(nextNode)"
           >
@@ -380,23 +392,23 @@ const trafficProgressStyle = computed(() => ({
         </div>
       </div>
 
-      <div class="px-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div class="px-4 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <CardX
-          v-for="item in metricCards" :key="item.key" hoverable size="small"
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur"
-          content-class="h-full !p-3"
+          v-for="item in metricCards" :key="item.key" :bordered="false" size="small"
+          class="group h-full apple-surface apple-surface-interactive rounded-2xl"
+          content-class="h-full !px-3.5 !py-3"
         >
           <div class="flex h-full min-h-10 md:min-h-18 flex-col justify-between gap-3">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-medium tracking-wider text-muted-foreground">{{ item.label }}</span>
+              <span class="text-[11.5px] font-medium tracking-[0.01em] text-muted-foreground/85">{{ item.label }}</span>
               <Icon
-                :icon="item.icon" :width="20" :height="20"
-                class="text-slate-500/25 transition-colors group-hover:text-slate-500"
+                :icon="item.icon" :width="18" :height="18"
+                class="text-muted-foreground/45 transition-colors duration-200 group-hover:text-foreground/75"
               />
             </div>
             <div class="min-w-0 space-y-1">
               <div
-                class="flex min-w-0 items-baseline gap-1 truncate font-semibold leading-none tabular-nums"
+                class="flex min-w-0 items-baseline gap-1 truncate font-semibold leading-none tracking-[-0.025em] tabular-nums"
                 :class="item.valueClass"
               >
                 <span class="truncate text-base sm:text-2xl">{{ item.value }}</span>
@@ -409,35 +421,35 @@ const trafficProgressStyle = computed(() => ({
         </CardX>
       </div>
 
-      <div class="px-4 gap-4 grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-4">
+      <div class="px-4 gap-3.5 grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-4">
         <CardX
-          :title="t('detail.hardwareInfo')" size="small"
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur"
+          :title="t('detail.hardwareInfo')" :bordered="false" size="small"
+          class="group h-full apple-surface apple-surface-interactive rounded-2xl"
         >
-          <div class="gap-3 grid grid-cols-3">
+          <div class="gap-2.5 grid grid-cols-3">
             <div
               v-for="(item, index) in hardwareInfo" :key="item.key"
-              class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 ring-1 ring-border/45 dark:ring-white/[0.09] p-2" :class="!index && 'col-span-3'"
+              class="apple-subtile min-w-0 flex flex-col gap-1 rounded-xl p-2.5" :class="!index && 'col-span-3'"
             >
-              <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
+              <div class="flex min-w-0 gap-1 items-center text-muted-foreground/85">
                 <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" class="shrink-0" />
                 <span class="text-xs truncate">{{ item.label }}</span>
               </div>
-              <span class="text-xs sm:text-sm break-words">{{ item.value }}</span>
+              <span class="text-xs sm:text-sm font-medium break-words">{{ item.value }}</span>
             </div>
           </div>
         </CardX>
 
         <CardX
-          :title="t('detail.systemInfo')" size="small"
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur"
+          :title="t('detail.systemInfo')" :bordered="false" size="small"
+          class="group h-full apple-surface apple-surface-interactive rounded-2xl"
         >
-          <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
+          <div class="gap-2.5 grid grid-cols-1 sm:grid-cols-2">
             <div
               v-for="item in systemInfo" :key="item.key"
-              class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 ring-1 ring-border/45 dark:ring-white/[0.09] p-2"
+              class="apple-subtile min-w-0 flex flex-col gap-1 rounded-xl p-2.5"
             >
-              <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
+              <div class="flex min-w-0 gap-1 items-center text-muted-foreground/85">
                 <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" class="shrink-0" />
                 <span class="text-xs truncate">{{ item.label }}</span>
               </div>
@@ -446,7 +458,7 @@ const trafficProgressStyle = computed(() => ({
                   v-if="item.key === 'os'" :src="getOSImage(data.os)" :alt="getOSName(data.os)"
                   class="size-5 shrink-0"
                 >
-                <span class="text-xs sm:text-sm break-words">
+                <span class="text-xs sm:text-sm font-medium break-words">
                   {{ item.value }}
                 </span>
               </div>
@@ -455,54 +467,54 @@ const trafficProgressStyle = computed(() => ({
         </CardX>
 
         <CardX
-          :title="t('detail.storageInfo')" size="small"
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur"
+          :title="t('detail.storageInfo')" :bordered="false" size="small"
+          class="group h-full apple-surface apple-surface-interactive rounded-2xl"
         >
-          <div class="gap-3 grid grid-cols-3">
+          <div class="gap-2.5 grid grid-cols-3">
             <div
               v-for="item in storageInfo" :key="item.key"
-              class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 ring-1 ring-border/45 dark:ring-white/[0.09] p-2"
+              class="apple-subtile min-w-0 flex flex-col gap-1 rounded-xl p-2.5"
             >
-              <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
+              <div class="flex min-w-0 gap-1 items-center text-muted-foreground/85">
                 <Icon v-if="item.icon" :icon="item.icon" :width="14" :height="14" class="shrink-0" />
                 <span class="text-xs truncate">{{ item.label }}</span>
               </div>
-              <span class="text-xs sm:text-sm break-words">{{ item.value }}</span>
+              <span class="text-xs sm:text-sm font-medium break-words tabular-nums">{{ item.value }}</span>
             </div>
           </div>
         </CardX>
 
         <CardX
-          :title="t('detail.networkInfo')" size="small"
-          class="group h-full backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur"
+          :title="t('detail.networkInfo')" :bordered="false" size="small"
+          class="group h-full apple-surface apple-surface-interactive rounded-2xl"
           content-class="pt-0"
         >
-          <div class="gap-3 grid grid-cols-1 sm:grid-cols-2">
-            <div class="relative min-w-0 overflow-hidden rounded-sm bg-slate-500/5 ring-1 ring-border/45 dark:ring-white/[0.09] p-2">
+          <div class="gap-2.5 grid grid-cols-1 sm:grid-cols-2">
+            <div class="apple-subtile relative min-w-0 overflow-hidden rounded-xl p-2.5">
               <div
                 v-if="hasTrafficLimit"
-                class="absolute inset-y-0 left-0 rounded-sm bg-primary/10 pointer-events-none transition-[width] duration-300 ease-out"
+                class="absolute inset-y-0 left-0 rounded-xl bg-primary/10 pointer-events-none transition-[width] duration-300 ease-out"
                 :style="trafficProgressStyle"
               />
               <div class="relative flex flex-col gap-1.5 tabular-nums">
-                <div class="flex flex-wrap gap-1 items-center text-muted-foreground">
+                <div class="flex flex-wrap gap-1 items-center text-muted-foreground/85">
                   <Icon icon="tabler:arrows-up-down" :width="14" :height="14" class="shrink-0" />
                   <span class="text-xs">{{ t('detail.totalTraffic') }}</span>
                   <div class="flex-1" />
                   <span class="text-[11px] font-medium text-foreground/70">↑ {{
                     formatBytes(data?.net_total_up ?? 0) }} / ↓ {{ formatBytes(data?.net_total_down ?? 0) }}</span>
                 </div>
-                <span class="text-xs sm:text-sm break-words">
+                <span class="text-xs sm:text-sm font-medium break-words">
                   {{ trafficUsageText }}
                 </span>
               </div>
             </div>
-            <div class="min-w-0 flex flex-col gap-1 rounded-sm bg-slate-500/5 ring-1 ring-border/45 dark:ring-white/[0.09] p-2 tabular-nums">
-              <div class="flex min-w-0 gap-1 items-center text-muted-foreground">
+            <div class="apple-subtile min-w-0 flex flex-col gap-1 rounded-xl p-2.5 tabular-nums">
+              <div class="flex min-w-0 gap-1 items-center text-muted-foreground/85">
                 <Icon icon="tabler:gauge" :width="14" :height="14" class="shrink-0" />
                 <span class="text-xs truncate">{{ t('detail.networkSpeed') }}</span>
               </div>
-              <span class="text-xs sm:text-sm break-words flex flex-row flex-wrap items-center gap-1.5">
+              <span class="text-xs sm:text-sm font-medium break-words flex flex-row flex-wrap items-center gap-1.5">
                 <span class="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
                   <Icon icon="tabler:chevron-up" width="12" height="12" />
                   {{ formatBytesPerSecond(data?.net_out ?? 0) }}

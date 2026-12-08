@@ -43,10 +43,10 @@ const banner = computed(() => {
   >
     <div v-if="banner" class="fixed top-3.5 inset-x-0 z-50 flex justify-center pointer-events-none">
       <div
-        class="pointer-events-auto flex items-center gap-1.5 h-7 px-3 rounded-full text-xs backdrop-blur-xl shadow-sm ring-1 whitespace-nowrap"
+        class="apple-popover pointer-events-auto flex items-center gap-1.5 h-7.5 px-3.5 rounded-full text-xs font-medium whitespace-nowrap"
         :class="banner.tone === 'error'
-          ? 'bg-red-500/15 text-red-600 ring-red-500/20'
-          : 'bg-amber-500/15 text-amber-600 ring-amber-500/20'"
+          ? '!border-rose-500/35 text-rose-600 dark:text-rose-300'
+          : '!border-amber-500/35 text-amber-700 dark:text-amber-300'"
         role="status"
       >
         <Icon :icon="banner.icon" width="13" height="13" :class="banner.tone === 'warn' && 'animate-spin'" />

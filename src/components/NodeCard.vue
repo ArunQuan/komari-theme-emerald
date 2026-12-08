@@ -188,14 +188,23 @@ const remainingValueText = computed(() => {
 })
 const hasFinanceSummary = computed(() => Boolean(props.node.expired_at || priceText.value))
 const expireStatus = computed(() => getExpireStatus(props.node.expired_at))
-const remainingPillClass = computed(() => {
+const financeGroupPillClass = computed(() => {
   if (!props.node.expired_at)
-    return 'border-border/55 dark:border-white/[0.15] bg-muted/45'
+    return 'border-glass-border bg-foreground/[0.035] dark:bg-white/[0.045]'
   if (expireStatus.value === 'expired' || expireStatus.value === 'critical')
-    return 'border-rose-500/35 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+    return 'border-rose-500/35 bg-rose-500/[0.09]'
   if (expireStatus.value === 'warning')
-    return 'border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-  return 'border-border/55 dark:border-white/[0.15] bg-muted/45'
+    return 'border-amber-500/35 bg-amber-500/[0.09]'
+  return 'border-glass-border bg-foreground/[0.035] dark:bg-white/[0.045]'
+})
+const remainingAccentClass = computed(() => {
+  if (!props.node.expired_at)
+    return 'text-muted-foreground'
+  if (expireStatus.value === 'expired' || expireStatus.value === 'critical')
+    return 'text-rose-600 dark:text-rose-400 font-semibold'
+  if (expireStatus.value === 'warning')
+    return 'text-amber-600 dark:text-amber-400 font-semibold'
+  return 'text-muted-foreground'
 })
 const trafficStatus = computed(() => showTrafficProgress(props.node) ? getStatus(trafficUsedPercentage.value) : 'success')
 const metricColumnCount = computed(() => Number(appStore.showNodeConnections) + 2)
@@ -311,10 +320,10 @@ function hasRegion(region: string | null | undefined): boolean {
 
 <template>
   <CardX
-    hoverable
+    :bordered="false"
     tabindex="0"
-    class="node-card w-full cursor-pointer backdrop-blur-xl backdrop-saturate-150 bg-background/45 border-none shadow-sm shadow-slate-900/[0.03] hover:bg-background/65 hover:shadow-md hover:shadow-slate-900/[0.06] transition-all duration-200 rounded-xl ring-1 ring-glass-border-strong hover:ring-glass-border-hover glass-hover-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-    :class="[!props.node.online && '!shadow-rose-600/20 !ring-rose-500/35 dark:!ring-rose-400/40']"
+    class="node-card apple-surface apple-surface-interactive w-full cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+    :class="[!props.node.online && 'apple-surface-offline']"
     :header-class="`max-md:px-3 max-md:py-2.5 ${isCompact ? 'md:px-3 md:py-2' : ''}`"
     :content-class="`max-md:p-3 max-md:pt-0 ${isCompact ? 'md:p-3 md:pt-0' : ''}`"
     @click="emit('click')"
@@ -325,7 +334,8 @@ function hasRegion(region: string | null | undefined): boolean {
         <DataTooltip
           placement="right"
           :content="formatUptime(props.node.uptime ?? 0)"
-          class="size-2 rounded-full" :class="[props.node.online ? 'bg-emerald-500' : 'bg-rose-500']"
+          class="size-2 rounded-full"
+          :class="[props.node.online ? 'bg-emerald-500 shadow-[0_0_7px_rgba(16,185,129,0.55)]' : 'bg-rose-500 shadow-[0_0_7px_rgba(244,63,94,0.55)]']"
           content-class="whitespace-nowrap"
         >
           <div
@@ -334,9 +344,9 @@ function hasRegion(region: string | null | undefined): boolean {
           />
         </DataTooltip>
         <div class="flex min-w-0 flex-1 items-center gap-1">
-          <span class="min-w-0 truncate text-sm font-semibold tracking-tight leading-none">{{ props.node.name }}</span>
-          <span v-if="showIPv4" :title="t('node.ipv4Available')" class="shrink-0 rounded border border-sky-500/25 bg-sky-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-sky-700 dark:text-sky-300">v4</span>
-          <span v-if="showIPv6" :title="t('node.ipv6Available')" class="shrink-0 rounded border border-violet-500/25 bg-violet-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-violet-700 dark:text-violet-300">v6</span>
+          <span class="min-w-0 truncate text-sm font-semibold tracking-[-0.015em] leading-none">{{ props.node.name }}</span>
+          <span v-if="showIPv4" :title="t('node.ipv4Available')" class="shrink-0 rounded-full border border-sky-500/25 bg-sky-500/14 px-1.5 py-0.5 text-[9px] font-medium leading-none text-sky-700 dark:text-sky-300">v4</span>
+          <span v-if="showIPv6" :title="t('node.ipv6Available')" class="shrink-0 rounded-full border border-violet-500/25 bg-violet-500/14 px-1.5 py-0.5 text-[9px] font-medium leading-none text-violet-700 dark:text-violet-300">v6</span>
         </div>
       </div>
     </template>
@@ -354,7 +364,7 @@ function hasRegion(region: string | null | undefined): boolean {
         <img :src="getOSImage(props.node.os)" :alt="getOSName(props.node.os)" class="size-4">
         <img
           v-if="hasRegion(props.node.region)" :src="`/images/flags/${getRegionCode(props.node.region)}.svg`"
-          :alt="getRegionDisplayName(props.node.region, regionLang)" class="size-5 shrink-0"
+          :alt="getRegionDisplayName(props.node.region, regionLang)" class="size-5 shrink-0 rounded-[4px] ring-1 ring-black/8 dark:ring-white/12"
         >
       </div>
     </template>
@@ -363,23 +373,49 @@ function hasRegion(region: string | null | undefined): boolean {
       <div class="flex flex-col gap-1.5">
         <div
           v-if="appStore.showNodeUptime || priceText || hasFinanceSummary"
-          class="flex flex-wrap items-center gap-1 overflow-hidden text-[11px] text-muted-foreground leading-none"
+          class="flex flex-wrap items-center gap-1.5 overflow-hidden text-[10.5px] text-muted-foreground leading-none"
         >
-          <span v-if="appStore.showNodeUptime" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/55 dark:border-white/[0.15] bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums">{{ formatOnlineTime(props.node.uptime ?? 0) }}</span>
-          <span v-if="priceText" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/55 dark:border-white/[0.15] bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums">{{ priceText }}</span>
-          <span v-if="hasFinanceSummary" class="inline-flex max-w-full shrink-0 truncate rounded-md border border-border/55 dark:border-white/[0.15] bg-muted/45 px-1.5 py-0.5 font-medium tabular-nums" :title="t('node.remainingValueTitle', { value: remainingValueText || '-' })">{{ remainingValueText || '-' }}</span>
-          <span v-if="hasFinanceSummary" class="inline-flex max-w-full shrink-0 truncate rounded-md border px-1.5 py-0.5 font-medium tabular-nums" :class="remainingPillClass" :title="remainingText">{{ remainingHeaderText }}</span>
+          <span
+            v-if="appStore.showNodeUptime"
+            class="inline-flex max-w-full shrink-0 items-center gap-1 truncate rounded-full border border-glass-border bg-foreground/[0.035] dark:bg-white/[0.045] px-2 py-0.5 font-medium tabular-nums"
+          >
+            <Icon icon="tabler:clock" width="10" height="10" class="shrink-0 opacity-65" />
+            <span>{{ formatOnlineTime(props.node.uptime ?? 0) }}</span>
+          </span>
+          <span
+            v-if="priceText || hasFinanceSummary"
+            class="inline-flex max-w-full min-w-0 items-center gap-1 truncate rounded-full border px-2 py-0.5 font-medium tabular-nums"
+            :class="financeGroupPillClass"
+          >
+            <span v-if="priceText" class="shrink-0">{{ priceText }}</span>
+            <span v-if="priceText && hasFinanceSummary" class="opacity-35 shrink-0">·</span>
+            <span
+              v-if="hasFinanceSummary && remainingValueText"
+              class="shrink-0 text-foreground/80"
+              :title="t('node.remainingValueTitle', { value: remainingValueText })"
+            >{{ remainingValueText }}</span>
+            <span v-if="hasFinanceSummary && remainingValueText" class="opacity-35 shrink-0">·</span>
+            <span
+              v-if="hasFinanceSummary"
+              class="truncate"
+              :class="remainingAccentClass"
+              :title="remainingText"
+            >{{ remainingHeaderText }}</span>
+          </span>
         </div>
         <div class="relative flex flex-col gap-1.5">
           <div
             v-if="!props.node.online"
-            class="absolute inset-0 flex flex-col gap-1 items-center justify-center z-1 text-center pointer-events-none" aria-hidden="true"
+            class="absolute inset-0 flex items-center justify-center z-1 pointer-events-none px-3" aria-hidden="true"
           >
-            <div class="text-sm font-medium text-destructive">
-              {{ t('common.offline') }}{{ offlineRelative !== '-' ? ` ${offlineRelative}` : '' }}
-            </div>
-            <div class="text-xs text-muted-foreground">
-              {{ offlineTime }}
+            <div class="apple-offline-badge flex flex-col items-center gap-0.5 rounded-2xl px-3.5 py-2 text-center max-w-full">
+              <div class="flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                <span class="size-1.5 rounded-full bg-rose-500 shrink-0 shadow-[0_0_6px_rgba(244,63,94,0.65)]" />
+                <span class="truncate">{{ t('common.offline') }}{{ offlineRelative !== '-' ? ` · ${offlineRelative}` : '' }}</span>
+              </div>
+              <div class="text-[10.5px] font-medium text-muted-foreground tabular-nums">
+                {{ offlineTime }}
+              </div>
             </div>
           </div>
           <div class="flex flex-col gap-1.5 transition-[filter,opacity] duration-200" :class="[!props.node.online ? 'blur-[2px] opacity-40' : '']">
@@ -387,13 +423,13 @@ function hasRegion(region: string | null | undefined): boolean {
               <!-- CPU -->
               <div class="flex flex-col gap-0.5">
                 <div class="w-full text-[11px] font-medium flex flex-row items-center justify-between">
-                  <span class="text-muted-foreground">
+                  <span class="text-muted-foreground/85">
                     {{ t('node.cpu') }}
                   </span>
-                  <span class="text-[11px] font-medium tabular-nums tracking-tight text-foreground">{{ (props.node.cpu ?? 0).toFixed(1) }}%</span>
+                  <span class="text-[11px] font-semibold tabular-nums tracking-tight text-foreground">{{ (props.node.cpu ?? 0).toFixed(1) }}%</span>
                 </div>
-                <ProgressThin :percentage="props.node.cpu ?? 0" :status="cpuStatus" :height="5" />
-                <div class="text-[10px] text-muted-foreground/85 tabular-nums tracking-tight truncate">
+                <ProgressThin :percentage="props.node.cpu ?? 0" :status="cpuStatus" :height="4" class="bg-foreground/[0.08] dark:bg-white/[0.1]" />
+                <div class="text-[10px] text-muted-foreground/80 tabular-nums tracking-tight truncate">
                   {{ props.node.load.toFixed(2) ?? 0 }}, {{ props.node.load5.toFixed(2) ?? 0 }}, {{
                     props.node.load15.toFixed(2) ?? 0 }} ({{ props.node.cpu_cores }}c)
                 </div>
@@ -402,13 +438,13 @@ function hasRegion(region: string | null | undefined): boolean {
               <!-- 内存 -->
               <div class="flex flex-col gap-0.5">
                 <div class="w-full text-[11px] font-medium flex flex-row items-center justify-between">
-                  <span class="text-muted-foreground">
+                  <span class="text-muted-foreground/85">
                     {{ t('node.memory') }}
                   </span>
-                  <span class="text-[11px] font-medium tabular-nums tracking-tight text-foreground">{{ memPercentage.toFixed(1) }}%</span>
+                  <span class="text-[11px] font-semibold tabular-nums tracking-tight text-foreground">{{ memPercentage.toFixed(1) }}%</span>
                 </div>
-                <ProgressThin :percentage="memPercentage" :status="memStatus" :height="5" />
-                <div class="text-[10px] text-muted-foreground/85 tabular-nums tracking-tight truncate">
+                <ProgressThin :percentage="memPercentage" :status="memStatus" :height="4" class="bg-foreground/[0.08] dark:bg-white/[0.1]" />
+                <div class="text-[10px] text-muted-foreground/80 tabular-nums tracking-tight truncate">
                   {{ formatBytes(props.node.ram ?? 0) }} / {{ formatBytes(props.node.mem_total ?? 0) }}
                 </div>
               </div>
@@ -416,13 +452,13 @@ function hasRegion(region: string | null | undefined): boolean {
               <!-- 硬盘 -->
               <div class="flex flex-col gap-0.5">
                 <div class="w-full text-[11px] font-medium flex flex-row items-center justify-between">
-                  <span class="text-muted-foreground">
+                  <span class="text-muted-foreground/85">
                     {{ t('node.disk') }}
                   </span>
-                  <span class="text-[11px] font-medium tabular-nums tracking-tight text-foreground">{{ diskPercentage.toFixed(1) }}%</span>
+                  <span class="text-[11px] font-semibold tabular-nums tracking-tight text-foreground">{{ diskPercentage.toFixed(1) }}%</span>
                 </div>
-                <ProgressThin :percentage="diskPercentage" :status="diskStatus" :height="5" />
-                <div class="text-[10px] text-muted-foreground/85 tabular-nums tracking-tight truncate">
+                <ProgressThin :percentage="diskPercentage" :status="diskStatus" :height="4" class="bg-foreground/[0.08] dark:bg-white/[0.1]" />
+                <div class="text-[10px] text-muted-foreground/80 tabular-nums tracking-tight truncate">
                   {{ formatBytes(props.node.disk ?? 0) }} / {{ formatBytes(props.node.disk_total ?? 0) }}
                 </div>
               </div>
@@ -430,13 +466,13 @@ function hasRegion(region: string | null | undefined): boolean {
               <!-- 流量进度条 -->
               <div class="flex flex-col gap-0.5">
                 <div class="w-full text-[11px] font-medium flex flex-row items-center justify-between">
-                  <span class="text-muted-foreground">
+                  <span class="text-muted-foreground/85">
                     {{ t('node.traffic') }}
                   </span>
-                  <span class="text-[11px] font-medium tabular-nums tracking-tight text-foreground">{{ trafficUsedPercentage.toFixed(1) }}%</span>
+                  <span class="text-[11px] font-semibold tabular-nums tracking-tight text-foreground">{{ trafficUsedPercentage.toFixed(1) }}%</span>
                 </div>
-                <ProgressThin :percentage="trafficUsedPercentage" :status="trafficStatus" :height="5" />
-                <div class="text-[10px] text-muted-foreground/85 tabular-nums tracking-tight truncate">
+                <ProgressThin :percentage="trafficUsedPercentage" :status="trafficStatus" :height="4" class="bg-foreground/[0.08] dark:bg-white/[0.1]" />
+                <div class="text-[10px] text-muted-foreground/80 tabular-nums tracking-tight truncate">
                   {{ formatBytes(trafficUsed) }} /
                   <template v-if="showTrafficProgress(node)">
                     {{ formatBytes(props.node.traffic_limit) }}
@@ -449,7 +485,7 @@ function hasRegion(region: string | null | undefined): boolean {
             </div>
             <div class="grid gap-1.5" :style="{ gridTemplateColumns: `repeat(${metricColumnCount}, minmax(0, 1fr))` }">
               <div
-                class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/55 dark:ring-white/[0.13]"
+                class="apple-subtile min-w-0 flex flex-col justify-center gap-0.5 px-2 py-1.5 rounded-xl"
                 :title="t('node.realtimeSpeed')"
               >
                 <div class="flex min-w-0 flex-col text-[11px] font-medium leading-4 tabular-nums">
@@ -464,23 +500,23 @@ function hasRegion(region: string | null | undefined): boolean {
                 </div>
               </div>
               <div
-                class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/55 dark:ring-white/[0.13]"
+                class="apple-subtile min-w-0 flex flex-col justify-center gap-0.5 px-2 py-1.5 rounded-xl"
                 :title="t('node.totalTraffic')"
               >
                 <div class="flex min-w-0 flex-col text-[11px] font-medium leading-4 tabular-nums">
                   <div class="flex min-w-0 items-center gap-0.5 whitespace-nowrap text-muted-foreground">
-                    <Icon icon="tabler:upload" width="10" height="10" class="shrink-0 text-muted-foreground" />
+                    <Icon icon="tabler:upload" width="10" height="10" class="shrink-0 text-muted-foreground/80" />
                     <span class="min-w-0 truncate" :title="formatBytes(props.node.net_total_up ?? 0)">{{ formatCompactBytes(props.node.net_total_up ?? 0) }}</span>
                   </div>
                   <div class="flex min-w-0 items-center gap-0.5 whitespace-nowrap text-muted-foreground">
-                    <Icon icon="tabler:download" width="10" height="10" class="shrink-0 text-muted-foreground" />
+                    <Icon icon="tabler:download" width="10" height="10" class="shrink-0 text-muted-foreground/80" />
                     <span class="min-w-0 truncate" :title="formatBytes(props.node.net_total_down ?? 0)">{{ formatCompactBytes(props.node.net_total_down ?? 0) }}</span>
                   </div>
                 </div>
               </div>
               <div
                 v-if="appStore.showNodeConnections"
-                class="min-w-0 flex flex-col justify-center gap-0.5 px-1.5 py-1 rounded-md bg-slate-500/5 ring-1 ring-border/55 dark:ring-white/[0.13]"
+                class="apple-subtile min-w-0 flex flex-col justify-center gap-0.5 px-2 py-1.5 rounded-xl"
                 :title="t('node.connections')"
               >
                 <div class="text-[11px] leading-4 text-muted-foreground flex flex-col tabular-nums">
@@ -497,7 +533,7 @@ function hasRegion(region: string | null | undefined): boolean {
             </div>
             <div
               v-if="hasProviderPing"
-              class="rounded-md bg-slate-500/5 px-2 py-1.5 ring-1 ring-border/55 dark:ring-white/[0.13] flex flex-col gap-1.5"
+              class="apple-subtile rounded-xl px-2.5 py-1.5 flex flex-col gap-1.5"
             >
               <div
                 v-for="(provider, providerIndex) in providerPings" :key="provider.key"
@@ -534,7 +570,7 @@ function hasRegion(region: string | null | undefined): boolean {
         <div v-if="customTags.length > 0" class="flex shrink-0 flex-wrap gap-1 items-center">
           <Badge
             v-for="(tag, index) in customTags" :key="index" variant="outline"
-            class="!text-[11px] rounded text-muted-foreground border-border/70 dark:border-white/[0.16] px-1.5 cursor-pointer transition-colors hover:text-foreground hover:border-glass-border-hover"
+            class="!text-[10.5px] rounded-full text-muted-foreground border-glass-border bg-foreground/[0.03] dark:bg-white/[0.04] px-2 cursor-pointer transition-colors hover:text-foreground hover:border-glass-border-hover"
             :title="t('node.filterByTag', { tag })"
             @click.stop="filterByTag(tag)"
           >

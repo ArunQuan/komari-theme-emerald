@@ -31,10 +31,10 @@ const showFiling = computed(() => showIcp.value || showPolice.value)
 
 <template>
   <footer
-    class="flex flex-col gap-1.5 sm:flex-row sm:gap-4 sm:items-center sm:justify-between px-4 pt-4 transition-[max-width] duration-200"
-    :class="[appStore.containerWidthClass, appStore.visitorInfoCardEnabled ? 'pb-16 sm:pb-14' : 'pb-4']"
+    class="flex flex-col gap-2 sm:flex-row sm:gap-4 sm:items-center sm:justify-between px-4 pt-5 mt-2 transition-[max-width] duration-200"
+    :class="[appStore.containerWidthClass, appStore.visitorInfoCardEnabled ? 'pb-16 sm:pb-14' : 'pb-5']"
   >
-    <div class="flex flex-col gap-1 items-center text-xs text-muted-foreground sm:flex-1 sm:flex-row sm:justify-between">
+    <div class="flex flex-col gap-1.5 items-center text-xs text-muted-foreground/85 border-t border-glass-border/75 pt-4 sm:flex-1 sm:flex-row sm:justify-between">
       <div class="flex gap-1 items-center">
         Powered by
         <DataTooltip
@@ -44,14 +44,14 @@ const showFiling = computed(() => showIcp.value || showPolice.value)
         >
           <a
             href="https://github.com/komari-monitor/komari" target="_blank" rel="noopener noreferrer"
-            class="transition-opacity hover:opacity-80"
+            class="transition-colors hover:text-foreground"
           >
-            <span class="font-medium text-foreground">Komari Monitor</span>
+            <span class="font-medium text-foreground/90">Komari Monitor</span>
           </a>
         </DataTooltip>
       </div>
-      <div class="flex flex-wrap justify-center gap-1 items-center">
-        Theme by
+      <div class="flex flex-wrap justify-center gap-1.5 items-center">
+        <span>Theme by</span>
         <DataTooltip
           as="span"
           placement="top"
@@ -59,9 +59,10 @@ const showFiling = computed(() => showIcp.value || showPolice.value)
         >
           <a
             href="https://github.com/ArunQuan/komari-theme-emerald" target="_blank" rel="noopener noreferrer"
-            class="transition-opacity hover:opacity-80"
+            class="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
           >
-            <span class="font-medium text-foreground">Komari Emerald Compact</span>
+            <span class="font-medium text-foreground/90">Komari Emerald Compact</span>
+            <span class="rounded-full border border-glass-border bg-foreground/[0.04] dark:bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-medium leading-none tabular-nums text-muted-foreground">v{{ buildVersion }}</span>
           </a>
         </DataTooltip>
       </div>

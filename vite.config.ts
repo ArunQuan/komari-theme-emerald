@@ -42,7 +42,7 @@ export default defineConfig({
     host: '127.0.0.1',
   },
   build: {
-    chunkSizeWarningLimit: 600,
+    chunkSizeWarningLimit: 850,
     rollupOptions: {
       output: {
         // 用函数形式按模块路径归组：对象形式的 ['echarts'] 会把完整 echarts
@@ -50,7 +50,7 @@ export default defineConfig({
         manualChunks(id: string) {
           if (id.includes('node_modules/echarts') || id.includes('node_modules/vue-echarts') || id.includes('node_modules/zrender'))
             return 'echarts'
-          if (id.includes('node_modules/world-atlas') || id.includes('node_modules/topojson-client'))
+          if (id.includes('world-pacific-svg.json'))
             return 'world-map'
           if (id.includes('node_modules/@vue/') || id.includes('node_modules/vue-router') || id.includes('node_modules/pinia') || id.includes('node_modules/vue/'))
             return 'vue-vendor'

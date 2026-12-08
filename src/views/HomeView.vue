@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { useDebounceFn } from '@vueuse/core'
-import { computed, defineAsyncComponent, nextTick, onActivated, onDeactivated, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import MarkdownRenderer from '@/components/MarkdownRenderer.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -55,7 +55,14 @@ watch(() => appStore.nodeSearchText, (value) => {
   updateDebouncedSearch(value)
 }, { immediate: true })
 
-const groups = computed(() => [
+interface HomeTabItem {
+  tab: string
+  name: string
+  count: number
+  flagCode?: string
+}
+
+const groups = computed<HomeTabItem[]>(() => [
   { tab: t('home.allNodes'), name: 'all', count: nodesStore.nodes.length },
   ...nodesStore.groups.map(g => ({
     tab: g,
@@ -64,8 +71,8 @@ const groups = computed(() => [
   })),
 ])
 
-// 按国家/地区聚合
-const regionGroups = computed(() => {
+// 按国家/地区聚合（使用原生 SVG 国旗替代系统 Emoji，彻底避免 Windows 显示干瘪双字母缩写）
+const regionGroups = computed<HomeTabItem[]>(() => {
   const regionLang = appStore.lang === 'zh-CN' ? 'zh' : 'en'
   const regionMap = new Map<string, { emoji: string, name: string, count: number }>()
   for (const node of nodesStore.nodes) {
@@ -81,10 +88,10 @@ const regionGroups = computed(() => {
   // 按节点数量降序排列
   return Array.from(regionMap.entries())
     .sort((a, b) => b[1].count - a[1].count)
-    .map(([code, info]) => ({ tab: `${info.emoji} ${info.name}`, name: `region:${code}`, code, count: info.count }))
+    .map(([code, info]) => ({ tab: info.name, name: `region:${code}`, flagCode: code, count: info.count }))
 })
 
-const allTabs = computed(() => [
+const allTabs = computed<HomeTabItem[]>(() => [
   ...groups.value,
   ...regionGroups.value,
 ])
@@ -142,6 +149,96 @@ const cardSortKey = ref('')
 const cardSortDir = ref<1 | -1>(1)
 const mobileSearchOpen = ref(false)
 const mobileSearchRef = ref<HTMLElement>()
+const desktopSearchRef = ref<HTMLElement>()
+const desktopSearchFocused = ref(false)
+const hasActiveFilters = computed(() => appStore.nodeSelectedGroup !== 'all' || Boolean(appStore.nodeSearchText.trim()))
+
+function resetFilters() {
+  appStore.nodeSelectedGroup = 'all'
+  appStore.nodeSearchText = ''
+  mobileSearchOpen.value = false
+}
+
+function focusSearchInput() {
+  const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 640
+  if (isMobileViewport) {
+    mobileSearchOpen.value = true
+    nextTick(() => {
+      mobileSearchRef.value?.querySelector('input')?.focus()
+    })
+    return
+  }
+  desktopSearchRef.value?.querySelector('input')?.focus()
+}
+
+function handleSearchEscape(event?: KeyboardEvent) {
+  event?.preventDefault()
+  if (appStore.nodeSearchText) {
+    appStore.nodeSearchText = ''
+    return
+  }
+  const activeEl = document.activeElement
+  if (activeEl instanceof HTMLElement)
+    activeEl.blur()
+  desktopSearchRef.value?.querySelector('input')?.blur()
+  mobileSearchRef.value?.querySelector('input')?.blur()
+  mobileSearchOpen.value = false
+}
+
+function handleGlobalKeydown(event: KeyboardEvent) {
+  const target = event.target as HTMLElement | null
+  const activeEl = document.activeElement as HTMLElement | null
+  const desktopInput = desktopSearchRef.value?.querySelector('input')
+  const mobileInput = mobileSearchRef.value?.querySelector('input')
+
+  // 搜索框聚焦时按 Escape：有词先清空，空词直接失焦收起
+  if (event.key === 'Escape' || event.code === 'Escape') {
+    if (
+      (activeEl && (activeEl === desktopInput || activeEl === mobileInput))
+      || (target && (target === desktopInput || target === mobileInput))
+    ) {
+      handleSearchEscape(event)
+    }
+    return
+  }
+
+  const isEditable = target
+    && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+
+  // Cmd+K / Ctrl+K 全局呼出节点搜索
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    focusSearchInput()
+    return
+  }
+
+  // 非输入态下按 `/` 快速聚焦搜索
+  if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !isEditable) {
+    event.preventDefault()
+    focusSearchInput()
+  }
+}
+
+let globalKeydownBound = false
+
+function bindGlobalKeydown() {
+  if (globalKeydownBound)
+    return
+  window.addEventListener('keydown', handleGlobalKeydown, true)
+  globalKeydownBound = true
+}
+
+function unbindGlobalKeydown() {
+  if (!globalKeydownBound)
+    return
+  window.removeEventListener('keydown', handleGlobalKeydown, true)
+  globalKeydownBound = false
+}
+
+onMounted(bindGlobalKeydown)
+onBeforeUnmount(unbindGlobalKeydown)
+onActivated(bindGlobalKeydown)
+onDeactivated(unbindGlobalKeydown)
 
 function toggleMobileSearch() {
   mobileSearchOpen.value = !mobileSearchOpen.value
@@ -218,7 +315,7 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
 <template>
   <div class="home-view">
     <div v-if="appStore.alertEnabled && appStore.alertContent" class="alert px-4">
-      <Alert class="border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-glass-border shadow-sm">
+      <Alert class="apple-surface border-none rounded-2xl">
         <AlertTitle v-if="appStore.alertTitle">
           {{ appStore.alertTitle }}
         </AlertTitle>
@@ -237,80 +334,97 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
 
     <VisitorInfoCard v-if="appStore.visitorInfoCardEnabled" />
 
-    <div class="node-info p-4 pt-0 flex flex-col gap-4 relative z-1 pointer-events-none" :class="!!appStore.hideGeneralCard && 'pt-4'">
+    <div class="node-info p-4 pt-0 flex flex-col gap-3.5 relative z-1 pointer-events-none" :class="!!appStore.hideGeneralCard && 'pt-4'">
       <div class="nodes">
-        <Tabs v-model="appStore.nodeSelectedGroup" class="w-full flex-col gap-4">
+        <Tabs v-model="appStore.nodeSelectedGroup" class="w-full flex-col gap-3.5">
           <div class="flex gap-2 items-center flex-nowrap">
-            <div class="tabs-scroll min-w-0 flex-1 overflow-x-auto rounded-sm pointer-events-none">
-              <TabsList class="w-max h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-glass-border shadow-sm pointer-events-auto">
+            <div class="tabs-scroll scroll-fade-x min-w-0 flex-1 overflow-x-auto rounded-full pointer-events-none pr-3">
+              <TabsList class="apple-segmented w-max h-9 p-[3px] rounded-full pointer-events-auto">
                 <TabsTrigger
                   v-for="g in allTabs" :key="g.name" :value="g.name"
-                  class="h-6.5 flex-none shrink-0 text-xs border-none data-[state=active]:text-emerald-600 dark:data-[state=active]:text-emerald-400 shadow-none rounded-sm"
+                  class="apple-segmented-trigger h-7 flex-none shrink-0 gap-1.5 text-xs font-medium px-3 border-none shadow-none rounded-full"
                 >
-                  {{ g.tab }}
-                  <span class="text-[10px] opacity-50 -ml-0.5">{{ g.count }}</span>
+                  <img
+                    v-if="g.flagCode"
+                    :src="`/images/flags/${g.flagCode}.svg`"
+                    :alt="g.tab"
+                    class="size-3.5 shrink-0 rounded-[2.5px] object-cover ring-1 ring-black/10 dark:ring-white/15"
+                  >
+                  <span>{{ g.tab }}</span>
+                  <span class="text-[10px] opacity-55 -ml-0.5 tabular-nums">{{ g.count }}</span>
                 </TabsTrigger>
               </TabsList>
             </div>
-            <div class="search flex gap-2 items-center shrink-0 pointer-events-auto">
-              <Button
-                variant="outline" size="icon" :aria-label="t('home.cardView')" :title="t('home.cardView')"
-                class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover"
-                :class="[appStore.nodeViewMode === 'card' ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
-                @click="appStore.nodeViewMode = 'card'"
-              >
-                <Icon icon="tabler:layout-grid" :width="14" :height="14" />
-              </Button>
-              <Button
-                variant="outline" size="icon" :aria-label="t('home.listView')" :title="t('home.listView')"
-                class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover"
-                :class="[appStore.nodeViewMode === 'list' ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
-                @click="appStore.nodeViewMode = 'list'"
-              >
-                <Icon icon="tabler:table" :width="14" :height="14" />
-              </Button>
+            <div class="search flex gap-1.5 items-center shrink-0 pointer-events-auto">
+              <div class="apple-segmented rounded-full p-[3px] h-9 flex items-center gap-0.5">
+                <Button
+                  variant="ghost" size="icon" :aria-label="t('home.cardView')" :title="t('home.cardView')"
+                  class="size-7 rounded-full border-none shadow-none text-muted-foreground hover:text-foreground hover:bg-transparent"
+                  :class="[appStore.nodeViewMode === 'card' ? 'apple-control-active !text-emerald-600 dark:!text-emerald-400' : '']"
+                  @click="appStore.nodeViewMode = 'card'"
+                >
+                  <Icon icon="tabler:layout-grid" :width="14" :height="14" />
+                </Button>
+                <Button
+                  variant="ghost" size="icon" :aria-label="t('home.listView')" :title="t('home.listView')"
+                  class="size-7 rounded-full border-none shadow-none text-muted-foreground hover:text-foreground hover:bg-transparent"
+                  :class="[appStore.nodeViewMode === 'list' ? 'apple-control-active !text-emerald-600 dark:!text-emerald-400' : '']"
+                  @click="appStore.nodeViewMode = 'list'"
+                >
+                  <Icon icon="tabler:table" :width="14" :height="14" />
+                </Button>
+              </div>
               <Button
                 v-if="appStore.nodeViewMode === 'card'"
-                variant="outline" size="icon"
+                variant="ghost" size="icon"
                 :aria-label="appStore.cardDensity === 'compact' ? t('home.densityComfortable') : t('home.densityCompact')"
                 :title="appStore.cardDensity === 'compact' ? t('home.densityComfortable') : t('home.densityCompact')"
-                class="w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover"
-                :class="[appStore.cardDensity === 'compact' ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
+                class="apple-control size-9 rounded-full shadow-none text-muted-foreground hover:text-foreground"
+                :class="[appStore.cardDensity === 'compact' ? 'apple-control-active !text-emerald-600 dark:!text-emerald-400' : '']"
                 @click="appStore.toggleCardDensity()"
               >
-                <Icon :icon="appStore.cardDensity === 'compact' ? 'tabler:baseline-density-small' : 'tabler:baseline-density-medium'" :width="14" :height="14" />
+                <Icon :icon="appStore.cardDensity === 'compact' ? 'tabler:baseline-density-small' : 'tabler:baseline-density-medium'" :width="15" :height="15" />
               </Button>
               <Button
-                variant="outline" size="icon"
+                variant="ghost" size="icon"
                 :aria-label="pageWidthLabel"
                 :title="pageWidthLabel"
-                class="hidden lg:inline-flex w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover"
-                :class="[appStore.pageWidthMode !== 'standard' ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
+                class="apple-control hidden lg:inline-flex size-9 rounded-full shadow-none text-muted-foreground hover:text-foreground"
+                :class="[appStore.pageWidthMode !== 'standard' ? 'apple-control-active !text-emerald-600 dark:!text-emerald-400' : '']"
                 @click="appStore.cyclePageWidthMode()"
               >
-                <Icon :icon="pageWidthIcon" :width="14" :height="14" />
+                <Icon :icon="pageWidthIcon" :width="15" :height="15" />
               </Button>
               <Button
-                variant="outline" size="icon" :aria-label="t('home.searchNodes')" :title="t('home.searchNodes')"
-                class="sm:hidden w-8 h-8 border-none backdrop-blur-xl backdrop-saturate-150 bg-background/40 shadow-none hover:bg-background/60 rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover"
-                :class="[(mobileSearchOpen || appStore.nodeSearchText) ? '!text-emerald-600 dark:!text-emerald-400 !bg-background' : '']"
+                variant="ghost" size="icon" :aria-label="t('home.searchNodes')" :title="t('home.searchNodes')"
+                class="apple-control sm:hidden size-9 rounded-full shadow-none text-muted-foreground hover:text-foreground"
+                :class="[(mobileSearchOpen || appStore.nodeSearchText) ? 'apple-control-active !text-emerald-600 dark:!text-emerald-400' : '']"
                 @click="toggleMobileSearch"
               >
-                <Icon icon="tabler:search" :width="14" :height="14" />
+                <Icon icon="tabler:search" :width="15" :height="15" />
               </Button>
-              <div class="hidden sm:block relative shrink-0 h-8">
+              <div ref="desktopSearchRef" class="hidden sm:block relative shrink-0 h-9">
                 <Input
-                  v-model="appStore.nodeSearchText" :placeholder="t('home.searchPlaceholder')"
-                  class="transition-all duration-200 placeholder:text-transparent border-none shadow-none w-8 h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-glass-border hover:!bg-background/60 focus:w-48 md:focus:w-56 focus:pl-7.5 focus:pr-7 focus:placeholder:text-muted-foreground focus:!bg-background/60 focus:ring-glass-border-hover"
-                  :class="[appStore.nodeSearchText ? '!w-48 md:!w-56 !pl-7.5 !pr-7 !bg-background/60' : '']"
+                  v-model="appStore.nodeSearchText"
+                  :placeholder="desktopSearchFocused ? t('home.searchPlaceholder') : t('home.searchShort')"
+                  :title="t('home.searchShortcutHint')"
+                  class="apple-control shadow-none w-9 h-9 rounded-full text-xs placeholder:text-transparent lg:w-38 xl:w-44 lg:pl-8.5 lg:pr-8 lg:placeholder:text-muted-foreground/75 focus:!w-56 md:focus:!w-64 focus:!pl-8.5 focus:!pr-7.5 focus:placeholder:!text-muted-foreground focus-visible:ring-0"
+                  :class="[appStore.nodeSearchText ? '!w-56 md:!w-64 !pl-8.5 !pr-7.5' : '']"
+                  @focus="desktopSearchFocused = true"
+                  @blur="desktopSearchFocused = false"
+                  @keydown.esc.stop.prevent="handleSearchEscape"
                 />
                 <Icon
-                  icon="tabler:search" :width="14" :height="14"
-                  class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  icon="tabler:search" :width="15" :height="15"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground"
                 />
+                <kbd
+                  v-if="!appStore.nodeSearchText && !desktopSearchFocused"
+                  class="hidden lg:inline-flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 h-5 min-w-5 px-1 rounded-md border border-glass-border bg-foreground/[0.045] dark:bg-white/[0.06] text-[10px] font-medium text-muted-foreground/80 pointer-events-none select-none font-mono"
+                >/</kbd>
                 <button
                   v-if="appStore.nodeSearchText" type="button" :aria-label="t('home.clearSearch')"
-                  class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   @click="appStore.nodeSearchText = ''"
                 >
                   <Icon icon="tabler:x" :width="13" :height="13" />
@@ -326,26 +440,27 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
           >
             <Input
               v-model="appStore.nodeSearchText" :placeholder="t('home.searchPlaceholder')"
-              class="w-full h-8 pl-7.5 pr-7 border-none shadow-none backdrop-blur-xl backdrop-saturate-150 bg-background/55 rounded-lg ring-1 ring-glass-border-strong focus:!bg-background/70"
+              class="apple-control w-full h-9 pl-8.5 pr-7.5 shadow-none rounded-full text-xs focus-visible:ring-0"
+              @keydown.esc.stop.prevent="handleSearchEscape"
             />
             <Icon
-              icon="tabler:search" :width="14" :height="14"
-              class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground"
+              icon="tabler:search" :width="15" :height="15"
+              class="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground"
             />
             <button
               v-if="appStore.nodeSearchText" type="button" :aria-label="t('home.clearSearch')"
-              class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               @click="appStore.nodeSearchText = ''"
             >
               <Icon icon="tabler:x" :width="13" :height="13" />
             </button>
           </div>
           <!-- 卡片视图排序 chips -->
-          <div v-if="appStore.nodeViewMode === 'card'" class="sort-chips flex gap-1 overflow-x-auto -mt-1 pointer-events-auto">
+          <div v-if="appStore.nodeViewMode === 'card'" class="sort-chips scroll-fade-x flex gap-1.5 overflow-x-auto -mt-1 pr-3 pointer-events-auto">
             <button
               v-for="opt in NODE_SORT_OPTIONS" :key="opt.key" type="button"
-              class="shrink-0 h-6 px-2 rounded-md text-[11px] backdrop-blur-xl bg-background/40 ring-1 ring-glass-border transition-colors hover:bg-background/60 hover:ring-glass-border-hover"
-              :class="[cardSortKey === opt.key ? 'text-emerald-600 dark:text-emerald-400 bg-background/70' : 'text-muted-foreground']"
+              class="apple-control shrink-0 h-6.5 px-2.5 rounded-full text-[11px] font-medium cursor-pointer"
+              :class="[cardSortKey === opt.key ? 'apple-control-active text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground hover:text-foreground']"
               @click="handleCardSort(opt.key)"
             >
               {{ t(opt.labelKey) }}{{ cardSortKey === opt.key ? (cardSortDir === 1 ? ' ↑' : ' ↓') : '' }}
@@ -377,8 +492,20 @@ function getNodeItemTransitionStyle(index: number): Record<string, string> {
               :transition-key="appStore.nodeSelectedGroup"
               @click="handleNodeClick"
             />
-            <div v-else class="text-muted-foreground text-center py-8">
-              <Empty :description="t('home.noNodes')" />
+            <div v-else class="apple-surface rounded-2xl text-muted-foreground text-center py-10 px-4">
+              <Empty :description="hasActiveFilters ? t('home.noMatchingNodes') : t('home.noNodes')">
+                <template v-if="hasActiveFilters" #extra>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    class="apple-control rounded-full px-4 text-xs font-medium text-foreground/85 hover:text-foreground"
+                    @click="resetFilters"
+                  >
+                    <Icon icon="tabler:rotate-2" :width="14" :height="14" class="mr-1" />
+                    {{ t('home.resetFilters') }}
+                  </Button>
+                </template>
+              </Empty>
             </div>
           </TabsContent>
         </Tabs>

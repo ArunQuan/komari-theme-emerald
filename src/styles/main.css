@@ -9,72 +9,108 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
+  --background: oklch(0.956 0.002 260);
+  --foreground: oklch(0.145 0.004 265);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
+  --card-foreground: oklch(0.145 0.004 265);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.21 0.006 285.885);
+  --popover-foreground: oklch(0.145 0.004 265);
+  --primary: oklch(0.21 0.005 265);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
+  --secondary: oklch(0.938 0.002 260);
+  --secondary-foreground: oklch(0.21 0.005 265);
+  --muted: oklch(0.928 0.002 260);
+  --muted-foreground: oklch(0.47 0.008 265);
+  --accent: oklch(0.938 0.002 260);
+  --accent-foreground: oklch(0.21 0.005 265);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
   --warning: oklch(0.768 0.155 70);
-  --warning-foreground: oklch(0.21 0.006 285.885);
-  --success: oklch(0.696 0.17 162.48);
+  --warning-foreground: oklch(0.21 0.005 265);
+  --success: oklch(0.67 0.165 162);
   --success-foreground: oklch(0.985 0 0);
-  --info: oklch(0.6 0.118 230);
+  --info: oklch(0.6 0.125 230);
   --info-foreground: oklch(0.985 0 0);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
-  --glass-border: oklch(0.141 0.005 285.823 / 8%);
-  --glass-border-strong: oklch(0.141 0.005 285.823 / 11%);
-  --glass-border-hover: oklch(0.141 0.005 285.823 / 18%);
+  --border: oklch(0.15 0.004 265 / 9%);
+  --input: oklch(0.15 0.004 265 / 11%);
+  --ring: oklch(0.705 0.01 265);
+  --glass-border: oklch(0.15 0.004 265 / 8%);
+  --glass-border-strong: oklch(0.15 0.004 265 / 12%);
+  --glass-border-hover: oklch(0.15 0.004 265 / 19%);
+  --apple-surface-bg: linear-gradient(180deg, oklch(1 0 0 / 88%) 0%, oklch(0.992 0.001 260 / 78%) 100%);
+  --apple-surface-bg-hover: linear-gradient(180deg, oklch(1 0 0 / 96%) 0%, oklch(0.997 0.001 260 / 88%) 100%);
+  --apple-surface-highlight: inset 0 1px 0 oklch(1 0 0 / 100%);
+  --apple-surface-shadow: 0 1px 2px oklch(0.2 0.006 265 / 5%), 0 10px 26px -12px oklch(0.2 0.006 265 / 10%);
+  --apple-surface-shadow-hover: 0 3px 8px oklch(0.2 0.006 265 / 7%), 0 16px 34px -12px oklch(0.2 0.006 265 / 14%);
+  --apple-control-bg: oklch(1 0 0 / 78%);
+  --apple-control-bg-hover: oklch(1 0 0 / 94%);
+  --apple-control-active-bg: oklch(1 0 0 / 98%);
+  --apple-control-active-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 100%), 0 1px 3px oklch(0.18 0.006 265 / 11%), 0 0 0 0.5px oklch(0.18 0.006 265 / 8%);
+  --apple-segmented-bg: oklch(0.91 0.002 260 / 76%);
+  --apple-popover-bg: oklch(1 0 0 / 92%);
+  --apple-popover-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 100%), 0 14px 38px -8px oklch(0.16 0.006 265 / 16%),
+    0 2px 6px oklch(0.16 0.006 265 / 6%);
+  --apple-subtile-bg: oklch(0.15 0.004 265 / 3.4%);
+  --apple-subtile-border: oklch(0.15 0.004 265 / 7%);
+  --apple-header-bg: oklch(0.968 0.002 260 / 80%);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius: 0.75rem;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', system-ui, sans-serif;
 }
 
 .dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.92 0.004 286.32);
-  --primary-foreground: oklch(0.21 0.006 285.885);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: oklch(0.118 0.005 265);
+  --foreground: oklch(0.975 0.002 260);
+  --card: oklch(0.175 0.006 265);
+  --card-foreground: oklch(0.975 0.002 260);
+  --popover: oklch(0.185 0.007 265);
+  --popover-foreground: oklch(0.975 0.002 260);
+  --primary: oklch(0.94 0.003 265);
+  --primary-foreground: oklch(0.175 0.006 265);
+  --secondary: oklch(0.24 0.007 265);
+  --secondary-foreground: oklch(0.975 0.002 260);
+  --muted: oklch(0.24 0.007 265);
+  --muted-foreground: oklch(0.68 0.012 265);
+  --accent: oklch(0.24 0.007 265);
+  --accent-foreground: oklch(0.975 0.002 260);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
   --warning: oklch(0.79 0.16 70);
   --warning-foreground: oklch(0.141 0.005 285.823);
-  --success: oklch(0.74 0.17 162);
+  --success: oklch(0.74 0.165 162);
   --success-foreground: oklch(0.141 0.005 285.823);
-  --info: oklch(0.68 0.13 230);
+  --info: oklch(0.69 0.13 230);
   --info-foreground: oklch(0.141 0.005 285.823);
-  --border: oklch(1 0 0 / 18%);
-  --input: oklch(1 0 0 / 22%);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 16%);
   --ring: oklch(0.552 0.016 285.938);
-  --glass-border: oklch(1 0 0 / 16%);
-  --glass-border-strong: oklch(1 0 0 / 21%);
-  --glass-border-hover: oklch(1 0 0 / 32%);
+  --glass-border: oklch(1 0 0 / 10.5%);
+  --glass-border-strong: oklch(1 0 0 / 15%);
+  --glass-border-hover: oklch(1 0 0 / 24%);
+  --apple-surface-bg: linear-gradient(180deg, oklch(0.205 0.008 265 / 62%) 0%, oklch(0.162 0.006 265 / 54%) 100%);
+  --apple-surface-bg-hover: linear-gradient(180deg, oklch(0.238 0.009 265 / 72%) 0%, oklch(0.188 0.007 265 / 64%) 100%);
+  --apple-surface-highlight: inset 0 1px 0 oklch(1 0 0 / 13%);
+  --apple-surface-shadow: 0 1px 2px oklch(0 0 0 / 26%), 0 10px 28px -12px oklch(0 0 0 / 48%);
+  --apple-surface-shadow-hover: 0 4px 12px oklch(0 0 0 / 34%), 0 16px 36px -12px oklch(0 0 0 / 58%);
+  --apple-control-bg: oklch(0.21 0.007 265 / 60%);
+  --apple-control-bg-hover: oklch(0.26 0.008 265 / 76%);
+  --apple-control-active-bg: oklch(1 0 0 / 14%);
+  --apple-control-active-shadow: inset 0 1px 0 oklch(1 0 0 / 22%), 0 1px 4px oklch(0 0 0 / 30%);
+  --apple-segmented-bg: oklch(0.18 0.006 265 / 68%);
+  --apple-popover-bg: oklch(0.195 0.007 265 / 84%);
+  --apple-popover-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 16%), 0 16px 40px -8px oklch(0 0 0 / 62%), 0 2px 8px oklch(0 0 0 / 35%);
+  --apple-subtile-bg: oklch(1 0 0 / 3.8%);
+  --apple-subtile-border: oklch(1 0 0 / 8.5%);
+  --apple-header-bg: oklch(0.13 0.005 265 / 72%);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -130,16 +166,37 @@
 
   html {
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  ::selection {
+    background-color: oklch(0.67 0.165 162 / 22%);
+    color: var(--color-foreground);
+  }
+
+  .dark ::selection {
+    background-color: oklch(0.74 0.165 162 / 28%);
+    color: var(--color-foreground);
   }
 
   body {
     background-color: var(--color-background);
+    background-image:
+      radial-gradient(ellipse 85% 55% at 50% -12%, oklch(1 0 0 / 94%), transparent 72%),
+      radial-gradient(ellipse 90% 58% at 50% 112%, oklch(0.875 0.002 260 / 46%), transparent 68%);
+    background-attachment: fixed;
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
 
   .dark body {
     background-color: var(--color-background);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -12%, oklch(0.24 0.003 260 / 48%), transparent 70%),
+      radial-gradient(ellipse 85% 55% at 50% 115%, oklch(0.08 0.002 260 / 70%), transparent 68%);
   }
 }
 
@@ -164,7 +221,191 @@
   }
 }
 
+/* ==================== Apple Liquid Glass 材质体系 ==================== */
+
+/* 主容器表面（卡片 / 地图外框 / 图表 / 公告 / 列表行） */
+.apple-surface {
+  background: var(--apple-surface-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--apple-surface-highlight), var(--apple-surface-shadow);
+  backdrop-filter: blur(22px) saturate(1.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+}
+
+.apple-surface-interactive {
+  transition:
+    background 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.apple-surface-interactive:hover {
+  background: var(--apple-surface-bg-hover);
+  border-color: var(--glass-border-hover);
+  box-shadow: var(--apple-surface-highlight), var(--apple-surface-shadow-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .apple-surface-interactive:hover {
+    transform: translateY(-1.5px);
+  }
+
+  .apple-surface-interactive:active {
+    transform: translateY(-0.5px);
+  }
+}
+
+/* 离线节点高定毛玻璃状态铭牌 */
+.apple-offline-badge {
+  background: oklch(1 0 0 / 88%);
+  border: 1px solid oklch(0.62 0.21 20 / 28%);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 95%),
+    0 8px 24px -6px oklch(0.18 0.02 20 / 16%),
+    0 2px 6px oklch(0.18 0.02 20 / 8%);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+}
+
+.dark .apple-offline-badge {
+  background: oklch(0.16 0.014 20 / 86%);
+  border: 1px solid oklch(0.68 0.19 20 / 36%);
+  box-shadow:
+    inset 0 1px 0 oklch(0.84 0.12 20 / 16%),
+    0 12px 28px -6px oklch(0 0 0 / 56%),
+    0 2px 8px oklch(0 0 0 / 34%);
+}
+
+/* 精致的横向滚动边缘渐隐 */
+.scroll-fade-x {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 16px), transparent 100%);
+}
+
+.apple-surface-offline {
+  border-color: oklch(0.64 0.21 20 / 42%);
+  box-shadow:
+    var(--apple-surface-highlight),
+    0 6px 22px -8px oklch(0.62 0.21 20 / 26%);
+}
+
+.dark .apple-surface-offline {
+  border-color: oklch(0.66 0.2 18 / 44%);
+  box-shadow:
+    inset 0 1px 0 oklch(0.76 0.16 18 / 22%),
+    0 8px 26px -10px oklch(0.6 0.22 18 / 36%);
+}
+
+/* 胶囊控件（顶栏工具组 / 工具按钮 / 搜索框 / 地图胶囊 / 排序芯片） */
+.apple-control {
+  background: var(--apple-control-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    var(--apple-surface-highlight),
+    0 1px 2px oklch(0 0 0 / 5%);
+  backdrop-filter: blur(20px) saturate(1.65);
+  -webkit-backdrop-filter: blur(20px) saturate(1.65);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.apple-control:hover,
+input.apple-control:focus {
+  background: var(--apple-control-bg-hover);
+  border-color: var(--glass-border-hover);
+}
+
+button.apple-control:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.apple-control-active {
+  background: var(--apple-control-active-bg);
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--apple-control-active-shadow);
+}
+
+/* 分段控件（Apple Segmented Control） */
+.apple-segmented {
+  background: var(--apple-segmented-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 2px oklch(0 0 0 / 6%),
+    0 1px 0 oklch(1 0 0 / 6%);
+  backdrop-filter: blur(20px) saturate(1.65);
+  -webkit-backdrop-filter: blur(20px) saturate(1.65);
+}
+
+.dark .apple-segmented {
+  box-shadow:
+    inset 0 1px 2px oklch(0 0 0 / 32%),
+    0 1px 0 oklch(1 0 0 / 5%);
+}
+
+.apple-segmented-trigger {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.apple-segmented-trigger[data-state='active'] {
+  background: var(--apple-control-active-bg);
+  color: var(--foreground);
+  box-shadow: var(--apple-control-active-shadow);
+}
+
+/* 高层悬浮毛玻璃（Popovers / 灵动岛访客条） */
+.apple-popover {
+  background: var(--apple-popover-bg);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--apple-popover-shadow);
+  backdrop-filter: blur(28px) saturate(1.85);
+  -webkit-backdrop-filter: blur(28px) saturate(1.85);
+}
+
+/* 卡片内部同心微凹子块（节点速率/流量/延迟、详情信息格） */
+.apple-subtile {
+  background: var(--apple-subtile-bg);
+  border: 1px solid var(--apple-subtile-border);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 4%);
+}
+
+/* 吸顶磨砂标题栏 */
+.apple-header-scrolled {
+  background: var(--apple-header-bg);
+  border-bottom-color: var(--glass-border);
+  box-shadow:
+    inset 0 -1px 0 oklch(1 0 0 / 4%),
+    0 8px 24px -16px oklch(0 0 0 / 28%);
+  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+}
+
 /* Disable glass effect globally when toggled off */
+html.no-glass {
+  --apple-surface-bg: oklch(1 0 0 / 96%);
+  --apple-surface-bg-hover: oklch(1 0 0 / 100%);
+  --apple-control-bg: oklch(1 0 0 / 92%);
+  --apple-control-bg-hover: oklch(1 0 0 / 100%);
+  --apple-popover-bg: oklch(1 0 0 / 98%);
+  --apple-header-bg: oklch(0.98 0.002 260 / 96%);
+}
+
+html.no-glass.dark {
+  --apple-surface-bg: oklch(0.178 0.006 265 / 96%);
+  --apple-surface-bg-hover: oklch(0.205 0.007 265 / 98%);
+  --apple-control-bg: oklch(0.19 0.006 265 / 94%);
+  --apple-control-bg-hover: oklch(0.23 0.007 265 / 98%);
+  --apple-popover-bg: oklch(0.185 0.006 265 / 98%);
+  --apple-header-bg: oklch(0.13 0.005 265 / 96%);
+}
+
 html.no-glass *,
 html.no-glass *::before,
 html.no-glass *::after {
@@ -182,6 +423,15 @@ html.no-glass body {
   html:not(.no-glass) .backdrop-blur-xl {
     --tw-backdrop-blur: blur(10px);
   }
+
+  html:not(.no-glass) .apple-surface,
+  html:not(.no-glass) .apple-control,
+  html:not(.no-glass) .apple-segmented,
+  html:not(.no-glass) .apple-popover,
+  html:not(.no-glass) .apple-header-scrolled {
+    backdrop-filter: blur(10px) saturate(1.4);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  }
 }
 
 /* 画质分级（html 根类由 utils/perfTier 维护，high 无类）：
@@ -189,6 +439,20 @@ html.no-glass body {
 html.perf-medium:not(.no-glass) .backdrop-blur-xl,
 html.perf-low:not(.no-glass) .backdrop-blur-xl {
   --tw-backdrop-blur: blur(10px);
+}
+
+html.perf-medium:not(.no-glass) .apple-surface,
+html.perf-medium:not(.no-glass) .apple-control,
+html.perf-medium:not(.no-glass) .apple-segmented,
+html.perf-medium:not(.no-glass) .apple-popover,
+html.perf-medium:not(.no-glass) .apple-header-scrolled,
+html.perf-low:not(.no-glass) .apple-surface,
+html.perf-low:not(.no-glass) .apple-control,
+html.perf-low:not(.no-glass) .apple-segmented,
+html.perf-low:not(.no-glass) .apple-popover,
+html.perf-low:not(.no-glass) .apple-header-scrolled {
+  backdrop-filter: blur(10px) saturate(1.35);
+  -webkit-backdrop-filter: blur(10px) saturate(1.35);
 }
 
 /* low：进场过渡去 filter blur（背景已冻结，别再给 GPU 加戏） */
@@ -199,13 +463,17 @@ html.perf-low .node-row-switch-leave-to {
   filter: none !important;
 }
 
-/* low：隐藏装饰性常驻动画——状态点波纹与大光斑漂浮层 */
+/* low：隐藏装饰性常驻动画——状态点波纹 */
 html.perf-low .animate-ping {
   display: none;
 }
 
-html.perf-low .glass-orbs {
-  display: none;
+@media (prefers-reduced-motion: reduce) {
+  .apple-surface-interactive:hover,
+  .apple-surface-interactive:active,
+  button.apple-control:active:not(:disabled) {
+    transform: none !important;
+  }
 }
 
 /* Dynamic hover blur transition on glass cards */

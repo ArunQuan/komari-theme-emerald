@@ -24,18 +24,18 @@ const heightStyle = computed(() => ({
 
 const statusClass = computed(() => {
   switch (props.status) {
-    case 'success': return 'bg-success'
-    case 'warning': return 'bg-warning'
-    case 'error': return 'bg-destructive'
-    case 'info': return 'bg-info'
-    default: return 'bg-primary'
+    case 'success': return 'bg-gradient-to-r from-emerald-500 to-teal-400 dark:from-emerald-500 dark:to-teal-300 shadow-[0_0_8px_rgba(16,185,129,0.28)]'
+    case 'warning': return 'bg-gradient-to-r from-amber-500 to-yellow-400 dark:from-amber-400 dark:to-yellow-300 shadow-[0_0_8px_rgba(245,158,11,0.28)]'
+    case 'error': return 'bg-gradient-to-r from-rose-500 to-orange-400 dark:from-rose-500 dark:to-red-400 shadow-[0_0_8px_rgba(244,63,94,0.3)]'
+    case 'info': return 'bg-gradient-to-r from-sky-500 to-cyan-400 dark:from-sky-400 dark:to-cyan-300 shadow-[0_0_8px_rgba(14,165,233,0.26)]'
+    default: return 'bg-gradient-to-r from-foreground/75 to-foreground/55'
   }
 })
 </script>
 
 <template>
   <div
-    :class="cn('relative w-full overflow-hidden rounded-full bg-muted', props.class)"
+    :class="cn('relative w-full overflow-hidden rounded-full bg-foreground/[0.08] dark:bg-white/[0.1] shadow-[inset_0_0.5px_1px_rgba(0,0,0,0.12)]', props.class)"
     :style="heightStyle"
   >
     <div

@@ -201,14 +201,20 @@ function filterByTag(tag: string) {
   <div v-if="isDesktop" class="overflow-x-auto overflow-y-hidden min-w-0 p-1 -m-1">
     <div class="min-w-fit w-full flex flex-col gap-1">
       <!-- 表头 -->
-      <div class="grid p-2 backdrop-blur-xl backdrop-saturate-150 bg-background/40 rounded-lg ring-1 ring-glass-border shadow-sm gap-2" :style="gridStyle">
+      <div class="apple-surface grid px-2.5 py-2 rounded-2xl gap-2" :style="gridStyle">
         <div
           v-for="col in columns" :key="col.key"
-          :class="[col.sortable ? 'cursor-pointer' : '', ['status', 'os'].includes(col.key) ? 'text-center' : 'text-left']"
+          :class="[col.sortable ? 'cursor-pointer select-none group/col hover:text-foreground transition-colors' : '', ['status', 'os'].includes(col.key) ? 'text-center' : 'text-left']"
           @click="handleSort(col)"
         >
-          <span class="text-xs text-muted-foreground">
-            {{ col.label }}{{ col.sortable && sortKey === col.key ? (sortDir === 1 ? ' ↑' : ' ↓') : '' }}
+          <span
+            class="inline-flex items-center gap-0.5 text-[11.5px] font-medium transition-colors"
+            :class="col.sortable && sortKey === col.key
+              ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+              : 'text-muted-foreground/85 group-hover/col:text-foreground'"
+          >
+            <span>{{ col.label }}</span>
+            <span v-if="col.sortable && sortKey === col.key" class="text-[10px] leading-none">{{ sortDir === 1 ? '↑' : '↓' }}</span>
           </span>
         </div>
       </div>
@@ -218,13 +224,13 @@ function filterByTag(tag: string) {
         :css="!appStore.disablePageAnimation"
         name="node-row-switch"
         tag="div"
-        class="flex flex-col gap-1"
+        class="flex flex-col gap-1.5"
       >
         <div
           v-for="(node, index) in sortedNodes"
           :key="getRowTransitionKey(node)"
-          class="group flex flex-col relative h-14 justify-center px-2 cursor-pointer bg-background/35 rounded-lg backdrop-blur-xl ring-1 ring-glass-border hover:ring-glass-border-hover hover:bg-background/60 transition-all"
-          :class="[!node.online && '!ring-rose-500/35 dark:!ring-rose-400/40']"
+          class="apple-surface apple-surface-interactive group flex flex-col relative h-14 justify-center px-2.5 cursor-pointer rounded-2xl"
+          :class="[!node.online && 'apple-surface-offline']"
           :style="getRowTransitionStyle(index)"
           @click="handleClick(node)"
         >
@@ -245,11 +251,11 @@ function filterByTag(tag: string) {
                 <div class="flex gap-1 items-center text-xs font-semibold">
                   <img
                     v-if="hasRegion(node.region)" :src="getFlagSrc(node.region)"
-                    :alt="getRegionDisplayName(node.region, regionLang)" class="size-5 rounded-sm shrink-0"
+                    :alt="getRegionDisplayName(node.region, regionLang)" class="size-5 rounded-[4px] ring-1 ring-black/8 dark:ring-white/12 shrink-0"
                   >
                   <span class="truncate">{{ node.name }}</span>
-                  <span v-if="isIPv4Available(node)" :title="t('node.ipv4Available')" class="shrink-0 rounded border border-sky-500/25 bg-sky-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-sky-700 dark:text-sky-300">v4</span>
-                  <span v-if="isIPv6Available(node)" :title="t('node.ipv6Available')" class="shrink-0 rounded border border-violet-500/25 bg-violet-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-violet-700 dark:text-violet-300">v6</span>
+                  <span v-if="isIPv4Available(node)" :title="t('node.ipv4Available')" class="shrink-0 rounded-full border border-sky-500/25 bg-sky-500/14 px-1.5 py-0.5 text-[9px] font-medium leading-none text-sky-700 dark:text-sky-300">v4</span>
+                  <span v-if="isIPv6Available(node)" :title="t('node.ipv6Available')" class="shrink-0 rounded-full border border-violet-500/25 bg-violet-500/14 px-1.5 py-0.5 text-[9px] font-medium leading-none text-violet-700 dark:text-violet-300">v6</span>
                   <button
                     type="button" :aria-label="appStore.isNodePinned(node.uuid) ? t('node.unpin') : t('node.pin')" :title="appStore.isNodePinned(node.uuid) ? t('node.unpin') : t('node.pin')"
                     class="shrink-0 flex items-center transition-[color,opacity]"
@@ -274,7 +280,7 @@ function filterByTag(tag: string) {
                   </span>
                   <Badge
                     v-for="(tag, tagIndex) in getCustomTags(node)" :key="`tag-${tagIndex}`" variant="outline"
-                    class="!text-[10px] rounded text-muted-foreground border-border/70 dark:border-white/[0.16] px-1 py-0 shrink-0 cursor-pointer transition-colors hover:text-foreground hover:border-glass-border-hover"
+                    class="!text-[10px] rounded-full text-muted-foreground border-glass-border px-1.5 py-0 shrink-0 cursor-pointer transition-colors hover:text-foreground hover:border-glass-border-hover"
                     :title="t('node.filterByTag', { tag })"
                     @click.stop="filterByTag(tag)"
                   >
@@ -398,16 +404,18 @@ function filterByTag(tag: string) {
           </div>
 
           <div
-            v-if="!node.online" class="absolute inset-0 z-2 p-2 bg-background/10 rounded-lg flex items-center"
+            v-if="!node.online" class="absolute inset-0 z-2 p-2 rounded-2xl flex items-center pointer-events-none"
             aria-hidden="true"
           >
-            <div class="grid gap-2 items-center justify-center" :style="gridStyle">
-              <div class="h-full space-y-1" :style="offlineOverlayContentStyle">
-                <div class="text-sm font-semibold truncate">
-                  <span class="text-red-500">{{ t('common.offline') }}{{ getOfflineRelative(node) }}</span> {{ node.name }}
-                </div>
-                <div class="text-xs text-muted-foreground">
-                  {{ formatOfflineTime(node) }}
+            <div class="grid gap-2 items-center w-full" :style="gridStyle">
+              <div class="flex items-center" :style="offlineOverlayContentStyle">
+                <div class="apple-offline-badge inline-flex items-center gap-2 rounded-full px-3 py-1 max-w-full">
+                  <span class="size-1.5 rounded-full bg-rose-500 shrink-0 shadow-[0_0_6px_rgba(244,63,94,0.65)]" />
+                  <span class="text-xs font-semibold text-rose-600 dark:text-rose-400 shrink-0">
+                    {{ t('common.offline') }}{{ getOfflineRelative(node) }}
+                  </span>
+                  <span class="text-xs font-medium text-foreground truncate">{{ node.name }}</span>
+                  <span class="text-[11px] text-muted-foreground shrink-0 tabular-nums">{{ formatOfflineTime(node) }}</span>
                 </div>
               </div>
             </div>
@@ -420,11 +428,11 @@ function filterByTag(tag: string) {
   <!-- 移动端：紧凑行布局，全部信息纵向排布，无横向滚动 -->
   <div v-else class="flex flex-col gap-2 min-w-0">
     <!-- 排序 chips -->
-    <div class="sort-chips flex gap-1 overflow-x-auto">
+    <div class="sort-chips scroll-fade-x flex gap-1.5 overflow-x-auto pr-3">
       <button
         v-for="col in mobileSortOptions" :key="col.key" type="button"
-        class="shrink-0 h-6 px-2 rounded-md text-[11px] backdrop-blur-xl bg-background/40 ring-1 ring-glass-border hover:ring-glass-border-hover transition-colors"
-        :class="[sortKey === col.key ? 'text-emerald-600 dark:text-emerald-400 bg-background/70' : 'text-muted-foreground']"
+        class="apple-control shrink-0 h-6.5 px-2.5 rounded-full text-[11px] font-medium cursor-pointer"
+        :class="[sortKey === col.key ? 'apple-control-active text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground']"
         @click="handleSort(col)"
       >
         {{ col.label }}{{ sortKey === col.key ? (sortDir === 1 ? ' ↑' : ' ↓') : '' }}
@@ -436,13 +444,13 @@ function filterByTag(tag: string) {
       :css="!appStore.disablePageAnimation"
       name="node-row-switch"
       tag="div"
-      class="flex flex-col gap-1.5"
+      class="flex flex-col gap-2"
     >
       <div
         v-for="(node, index) in sortedNodes"
         :key="getRowTransitionKey(node)"
-        class="relative p-2.5 cursor-pointer bg-background/35 rounded-lg backdrop-blur-xl ring-1 ring-glass-border active:bg-background/60 transition-all"
-        :class="[!node.online && '!ring-rose-500/35 dark:!ring-rose-400/40']"
+        class="apple-surface apple-surface-interactive relative p-3 cursor-pointer rounded-2xl"
+        :class="[!node.online && 'apple-surface-offline']"
         :style="getRowTransitionStyle(index)"
         @click="handleClick(node)"
       >
@@ -457,7 +465,7 @@ function filterByTag(tag: string) {
             </div>
             <img
               v-if="hasRegion(node.region)" :src="getFlagSrc(node.region)"
-              :alt="getRegionDisplayName(node.region, regionLang)" class="size-5 rounded-sm shrink-0"
+              :alt="getRegionDisplayName(node.region, regionLang)" class="size-5 rounded-[4px] ring-1 ring-black/8 dark:ring-white/12 shrink-0"
             >
             <img :src="getOSImage(node.os)" :alt="getOSName(node.os)" class="size-4 shrink-0">
             <span class="truncate text-xs font-semibold flex-1 min-w-0">{{ node.name }}</span>
@@ -560,14 +568,18 @@ function filterByTag(tag: string) {
         </div>
 
         <div
-          v-if="!node.online" class="absolute inset-0 z-2 p-2 bg-background/10 rounded-lg flex flex-col items-center justify-center gap-0.5"
+          v-if="!node.online" class="absolute inset-0 z-2 p-2 rounded-2xl flex items-center justify-center pointer-events-none"
           aria-hidden="true"
         >
-          <div class="text-sm font-semibold truncate max-w-full">
-            <span class="text-red-500">{{ t('common.offline') }}{{ getOfflineRelative(node) }}</span> {{ node.name }}
-          </div>
-          <div class="text-xs text-muted-foreground">
-            {{ formatOfflineTime(node) }}
+          <div class="apple-offline-badge flex flex-col items-center gap-0.5 rounded-2xl px-3.5 py-2 text-center max-w-[92%]">
+            <div class="flex items-center gap-1.5 text-xs font-semibold max-w-full">
+              <span class="size-1.5 rounded-full bg-rose-500 shrink-0 shadow-[0_0_6px_rgba(244,63,94,0.65)]" />
+              <span class="text-rose-600 dark:text-rose-400 shrink-0">{{ t('common.offline') }}{{ getOfflineRelative(node) }}</span>
+              <span class="text-foreground truncate">{{ node.name }}</span>
+            </div>
+            <div class="text-[10.5px] text-muted-foreground tabular-nums">
+              {{ formatOfflineTime(node) }}
+            </div>
           </div>
         </div>
       </div>

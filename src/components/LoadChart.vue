@@ -65,8 +65,8 @@ const chartThemeColors = computed(() => ({
   textTertiary: isDark.value ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.35)',
   borderColor: isDark.value ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
   splitLineColor: isDark.value ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)',
-  tooltipBg: isDark.value ? 'rgba(40, 40, 40, 0.95)' : 'rgba(255, 255, 255, 0.8)',
-  tooltipShadow: isDark.value ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
+  tooltipBg: isDark.value ? 'rgba(24, 26, 32, 0.88)' : 'rgba(255, 255, 255, 0.88)',
+  tooltipShadow: isDark.value ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.1)',
   crosshairColor: isDark.value ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.1)',
 }))
 
@@ -77,13 +77,13 @@ const baseTooltipConfig = computed(() => ({
   backgroundColor: chartThemeColors.value.tooltipBg,
   borderColor: 'transparent',
   borderWidth: 0,
-  borderRadius: 6,
+  borderRadius: 12,
   textStyle: {
     color: chartThemeColors.value.text,
     fontSize: 12,
     lineHeight: 20,
   },
-  extraCssText: `backdrop-filter: blur(5px);z-index:9;box-shadow:0 0 0 1px ${chartThemeColors.value.tooltipShadow}, 0 0 16px ${chartThemeColors.value.tooltipShadow}`,
+  extraCssText: `backdrop-filter: blur(18px) saturate(1.7);z-index:9;box-shadow:0 0 0 1px ${chartThemeColors.value.tooltipShadow}, 0 12px 28px -6px ${chartThemeColors.value.tooltipShadow}`,
   axisPointer: {
     type: 'cross' as const,
     crossStyle: {
@@ -1001,13 +1001,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-3.5">
     <!-- 时间选择器 -->
     <Tabs v-model="selectedView" class="w-full items-center">
-      <TabsList class="h-8 backdrop-blur-xl backdrop-saturate-150 bg-background/40 pointer-events-auto rounded-lg ring-1 ring-glass-border shadow-sm">
+      <TabsList class="apple-segmented h-9 p-[3px] pointer-events-auto rounded-full">
         <TabsTrigger
           v-for="view in availableViews" :key="view.key" :value="view.key"
-          class="h-6.5 text-xs border-none data-[state=active]:text-emerald-600 dark:data-[state=active]:text-emerald-400 shadow-none rounded-sm"
+          class="apple-segmented-trigger h-7 px-3 text-xs font-medium border-none shadow-none rounded-full"
         >
           {{ view.label }}
         </TabsTrigger>
@@ -1024,13 +1024,13 @@ onMounted(() => {
       </div>
 
       <!-- 图表网格 -->
-      <div v-else class="gap-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+      <div v-else class="gap-3.5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
         <!-- CPU 卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
+        <CardX :bordered="false" size="small" class="apple-surface apple-surface-interactive rounded-2xl">
           <template #header>
             <div class="flex items-center justify-between">
-              <span class="text-base font-bold">CPU</span>
-              <div v-if="latestStatus?.cpu != null" class="text-xs flex gap-0.5 items-baseline tabular-nums">
+              <span class="text-sm font-semibold tracking-[-0.015em]">CPU</span>
+              <div v-if="latestStatus?.cpu != null" class="text-xs font-medium flex gap-0.5 items-baseline tabular-nums">
                 <span>{{ latestStatus.cpu.toFixed(1) }}</span>
                 <span>%</span>
               </div>
@@ -1043,11 +1043,11 @@ onMounted(() => {
         </CardX>
 
         <!-- 内存卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
+        <CardX :bordered="false" size="small" class="apple-surface apple-surface-interactive rounded-2xl">
           <template #header>
             <div class="flex items-center justify-between">
-              <span class="text-base font-bold">{{ t('chart.memory') }}</span>
-              <div class="text-xs flex gap-1 items-baseline tabular-nums">
+              <span class="text-sm font-semibold tracking-[-0.015em]">{{ t('chart.memory') }}</span>
+              <div class="text-xs font-medium flex gap-1 items-baseline tabular-nums">
                 <template v-if="latestStatus?.ram != null">
                   <span>{{ formatBytesSplit(latestStatus.ram).value }}</span>
                   <span>{{ formatBytesSplit(latestStatus.ram).unit }}</span>
@@ -1069,11 +1069,11 @@ onMounted(() => {
         </CardX>
 
         <!-- 磁盘卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
+        <CardX :bordered="false" size="small" class="apple-surface apple-surface-interactive rounded-2xl">
           <template #header>
             <div class="flex items-center justify-between">
-              <span class="text-base font-bold">{{ t('chart.disk') }}</span>
-              <div class="text-xs flex gap-1 items-baseline tabular-nums">
+              <span class="text-sm font-semibold tracking-[-0.015em]">{{ t('chart.disk') }}</span>
+              <div class="text-xs font-medium flex gap-1 items-baseline tabular-nums">
                 <template v-if="latestStatus?.disk != null">
                   <span>{{ formatBytesSplit(latestStatus.disk).value }}</span>
                   <span>{{ formatBytesSplit(latestStatus.disk).unit }}</span>
@@ -1094,11 +1094,11 @@ onMounted(() => {
         </CardX>
 
         <!-- 网络卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
+        <CardX :bordered="false" size="small" class="apple-surface apple-surface-interactive rounded-2xl">
           <template #header>
             <div class="flex items-center justify-between">
-              <span class="text-base font-bold">{{ t('chart.network') }}</span>
-              <div class="text-xs flex gap-2 items-baseline tabular-nums">
+              <span class="text-sm font-semibold tracking-[-0.015em]">{{ t('chart.network') }}</span>
+              <div class="text-xs font-medium flex gap-2 items-baseline tabular-nums">
                 <span class="flex flex-row items-center justify-center gap-0.5 text-emerald-600 dark:text-emerald-400">
                   <Icon icon="tabler:chevron-up" width="12" height="12" />
                   <template v-if="latestStatus?.net_out != null">
@@ -1124,11 +1124,11 @@ onMounted(() => {
         </CardX>
 
         <!-- 连接数卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
+        <CardX :bordered="false" size="small" class="apple-surface apple-surface-interactive rounded-2xl">
           <template #header>
             <div class="flex items-center justify-between">
-              <span class="text-base font-bold">{{ t('chart.connections') }}</span>
-              <div class="text-xs flex gap-1 items-baseline tabular-nums">
+              <span class="text-sm font-semibold tracking-[-0.015em]">{{ t('chart.connections') }}</span>
+              <div class="text-xs font-medium flex gap-1 items-baseline tabular-nums">
                 <span>TCP: {{ latestStatus?.connections ?? '-' }}</span>
                 <span>·</span>
                 <span>UDP: {{ latestStatus?.connections_udp ?? '-' }}</span>
@@ -1141,11 +1141,11 @@ onMounted(() => {
         </CardX>
 
         <!-- 进程卡片 -->
-        <CardX size="small" class="backdrop-blur-xl backdrop-saturate-150 bg-background/40 border-none hover:bg-background/60 transition-all rounded-lg ring-1 ring-glass-border hover:ring-glass-border-hover shadow-sm glass-hover-blur">
+        <CardX :bordered="false" size="small" class="apple-surface apple-surface-interactive rounded-2xl">
           <template #header>
             <div class="flex items-center justify-between">
-              <span class="text-base font-bold">{{ t('chart.process') }}</span>
-              <span class="text-xs tabular-nums">
+              <span class="text-sm font-semibold tracking-[-0.015em]">{{ t('chart.process') }}</span>
+              <span class="text-xs font-medium tabular-nums">
                 {{ latestStatus?.process ?? '-' }}
               </span>
             </div>

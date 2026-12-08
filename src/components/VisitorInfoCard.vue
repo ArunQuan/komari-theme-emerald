@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useAppStore } from '@/stores/app'
 import { useI18n } from '@/utils/i18n'
 import { getRegionDisplayNameByCode } from '@/utils/regionHelper'
@@ -21,9 +21,11 @@ interface VisitorClientData {
 }
 
 interface VisitorInfoRow {
+  key: string
   value: string
   icon: string
   expandOnly?: boolean
+  copyable?: boolean
 }
 
 const ANDROID_REGEX = /android/i
@@ -50,6 +52,8 @@ const geoLoaded = ref(false)
 const visitDate = ref(new Date())
 const flagVisible = ref(true)
 const expand = ref(false)
+const copiedIp = ref(false)
+let copyResetTimer: number | null = null
 
 const countryCode = computed(() => (geoData.value?.countryCode || '').toUpperCase())
 const flagSrc = computed(() => countryCode.value ? `/images/flags/${countryCode.value}.svg` : '')
@@ -117,34 +121,61 @@ const visitTime = computed(() => new Intl.DateTimeFormat(appStore.lang, {
 
 const visitorRows = computed<VisitorInfoRow[]>(() => [
   {
+    key: 'location',
     value: subtitle.value,
     icon: 'tabler:world-pin',
   },
   {
+    key: 'ip',
     value: ipText.value,
     icon: 'tabler:brand-socket-io',
+    copyable: Boolean(geoData.value?.ip),
   },
   {
+    key: 'isp',
     value: ispText.value,
     icon: 'tabler:building-skyscraper',
     expandOnly: true,
   },
   {
+    key: 'device',
     value: deviceText.value,
     icon: 'tabler:device-desktop',
     expandOnly: true,
   },
   {
+    key: 'browser',
     value: browserText.value,
     icon: 'tabler:browser',
   },
   {
+    key: 'time',
     value: visitTime.value,
     icon: 'tabler:clock-hour-4',
     expandOnly: true,
   },
 ])
 const visibleRows = computed(() => visitorRows.value.filter(item => expand.value || !item.expandOnly))
+
+async function copyVisitorIp() {
+  const ip = geoData.value?.ip
+  if (!ip)
+    return
+  try {
+    await navigator.clipboard.writeText(ip)
+    copiedIp.value = true
+    if (copyResetTimer !== null)
+      window.clearTimeout(copyResetTimer)
+    copyResetTimer = window.setTimeout(() => {
+      copiedIp.value = false
+      copyResetTimer = null
+    }, 1800)
+    window.$message?.success(t('visitor.ipCopied', { ip }))
+  }
+  catch {
+    window.$message?.error(t('visitor.copyFailed'))
+  }
+}
 
 function detectClient(): VisitorClientData {
   const ua = navigator.userAgent
@@ -390,17 +421,22 @@ onMounted(async () => {
   geoLoaded.value = true
   loading.value = false
 })
+
+onBeforeUnmount(() => {
+  if (copyResetTimer !== null)
+    window.clearTimeout(copyResetTimer)
+})
 </script>
 
 <template>
-  <div class="fixed inset-x-0 bottom-2.5 z-30 flex justify-center pointer-events-none px-3">
+  <div class="fixed inset-x-0 bottom-3 z-30 flex justify-center pointer-events-none px-3">
     <div
       role="button"
       tabindex="0"
       :aria-expanded="expand"
       :title="t('visitor.toggleTitle')"
-      class="pointer-events-auto cursor-pointer select-none bg-background/45 p-1.5 px-3 shadow-[-1px_-1px_0_background,0_0_16px_rgba(0,0,0,0.05)] backdrop-blur-xl backdrop-saturate-150 ring-1 ring-glass-border-strong hover:ring-glass-border-hover transition-[border-radius,transform,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-      :class="[expand ? 'rounded-lg -translate-y-1 bg-background/60 shadow-[-1px_-1px_0_background,0_10px_28px_rgba(0,0,0,0.1)]' : 'rounded-xl hover:bg-background/55']"
+      class="apple-popover pointer-events-auto cursor-pointer select-none transition-[border-radius,transform,padding,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+      :class="[expand ? 'rounded-2xl -translate-y-1 p-3 px-4' : 'rounded-full py-1.5 px-3.5 hover:-translate-y-0.5']"
       @click="expand = !expand"
       @keydown.enter.prevent="expand = !expand"
       @keydown.space.prevent="expand = !expand"
@@ -410,27 +446,42 @@ onMounted(async () => {
           tag="div"
           name="visitor-pill"
           class="transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          :class="[expand ? 'grid grid-cols-2 items-start justify-start gap-x-3 gap-y-2' : 'flex flex-nowrap items-center justify-center gap-x-3 gap-y-1']"
+          :class="[expand ? 'grid grid-cols-2 items-start justify-start gap-x-3.5 gap-y-2' : 'flex flex-nowrap items-center justify-center gap-x-3 gap-y-1']"
         >
           <div
             v-for="item in visibleRows" :key="item.icon"
-            class="flex min-w-0 items-center gap-1 rounded-full"
+            class="flex min-w-0 items-center gap-1.5 rounded-full"
           >
             <img
               v-if="item.icon === 'tabler:world-pin' && flagSrc && flagVisible" :src="flagSrc" :alt="countryCode"
-              class="h-4 w-4 shrink-0 object-cover" @error="handleFlagError"
+              class="h-4 w-4 shrink-0 rounded-[3px] object-cover ring-1 ring-black/8 dark:ring-white/12" @error="handleFlagError"
             >
             <div
               v-else
-              class="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
             >
-              <Icon :icon="item.icon" :width="14" :height="14" />
+              <Icon :icon="item.icon" :width="12" :height="12" />
             </div>
-            <div class="min-w-0">
+            <div class="min-w-0 flex items-center gap-1">
               <div v-if="loading" class="h-2 w-24 animate-pulse rounded-full bg-muted/70" />
-              <p v-else class="mt-0.5 max-w-36 truncate text-xs font-medium text-muted-foreground sm:max-w-52">
+              <p v-else class="max-w-36 truncate text-xs font-medium text-muted-foreground sm:max-w-52 leading-tight tabular-nums">
                 {{ item.value }}
               </p>
+              <button
+                v-if="expand && item.copyable && !loading"
+                type="button"
+                :title="t('visitor.copyIp')"
+                :aria-label="t('visitor.copyIp')"
+                class="inline-flex size-4.5 shrink-0 items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-foreground/[0.08] hover:text-foreground dark:hover:bg-white/[0.12]"
+                @click.stop="copyVisitorIp"
+              >
+                <Icon
+                  :icon="copiedIp ? 'tabler:check' : 'tabler:copy'"
+                  :width="11"
+                  :height="11"
+                  :class="copiedIp ? 'text-emerald-500' : ''"
+                />
+              </button>
             </div>
           </div>
         </TransitionGroup>
