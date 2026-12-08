@@ -1,12 +1,23 @@
+import type { IconifyJSON } from '@iconify/vue'
+import { addCollection } from '@iconify/vue'
+import offlineIconsRaw from '@/assets/offline-icons.json'
+
+interface OfflineIconBundle {
+  lucide: IconifyJSON
+  tabler: IconifyJSON
+}
+
+let initialized = false
+
 /**
- * Iconify 集合预注册（可选）
- *
- * 默认行为：`<Icon icon="icon-park-outline:sun" />` 在未注册集合时
- * 会从 https://api.iconify.design 按需拉取单个图标 SVG（带浏览器缓存）。
- *
- * 此函数保留作为未来扩展入口；当前不做预注册，避免把整个
- * 图标集合（每个 1MB+）打进首屏 bundle。
+ * 同步注册全站精确裁剪的 68 个离线图标（lucide + tabler，gzip ~5 KB）。
+ * 首屏渲染零等待、零 api.iconify.design 境外 CDN 请求，弱网与离线环境同样 0ms 瞬出。
  */
-export async function setupIconify(): Promise<void> {
-  // no-op：交给 @iconify/vue 默认 CDN 加载策略
+export function setupIconify(): void {
+  if (initialized)
+    return
+  const bundle = offlineIconsRaw as unknown as OfflineIconBundle
+  addCollection(bundle.lucide)
+  addCollection(bundle.tabler)
+  initialized = true
 }

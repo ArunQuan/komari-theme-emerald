@@ -198,6 +198,27 @@ const LOAD_METRIC_FIELDS: Record<string, keyof RecordFormat> = {
 
 const UNKNOWN_METRIC_KEY_RE = /unknown metric key:\s*([\w.-]+)/i
 
+interface LoadHistoryCacheEntry {
+  records: RecordFormat[] | null
+  legacyRecords: StatusRecord[]
+  cachedAt: number
+}
+
+const LOAD_HISTORY_CACHE_TTL_MS = 60_000
+const LOAD_HISTORY_CACHE_MAX = 32
+const loadHistoryCache = new Map<string, LoadHistoryCacheEntry>()
+
+function setLoadHistoryCache(key: string, entry: LoadHistoryCacheEntry): void {
+  if (loadHistoryCache.has(key))
+    loadHistoryCache.delete(key)
+  loadHistoryCache.set(key, entry)
+  if (loadHistoryCache.size > LOAD_HISTORY_CACHE_MAX) {
+    const oldestKey = loadHistoryCache.keys().next().value
+    if (oldestKey)
+      loadHistoryCache.delete(oldestKey)
+  }
+}
+
 /** 将 metric 序列按时间聚合为图表记录行 */
 function metricSeriesToRecords(seriesList: MetricSeries[]): RecordFormat[] {
   const rows = new Map<string, RecordFormat>()
@@ -347,6 +368,17 @@ async function fetchHistoryData() {
 
   const requestId = ++fetchRequestId
   const hours = selectedHours.value || 4
+  const cacheKey = `${props.uuid}:${hours}`
+
+  // 命中 60 秒内存缓存时 0ms 瞬切，无任何转圈延迟
+  const cached = loadHistoryCache.get(cacheKey)
+  if (cached && Date.now() - cached.cachedAt < LOAD_HISTORY_CACHE_TTL_MS) {
+    error.value = null
+    metricData.value = cached.records
+    remoteData.value = cached.legacyRecords
+    loading.value = false
+    return
+  }
 
   loading.value = true
   error.value = null
@@ -359,6 +391,7 @@ async function fetchHistoryData() {
     if (records) {
       metricData.value = records
       remoteData.value = []
+      setLoadHistoryCache(cacheKey, { records, legacyRecords: [], cachedAt: Date.now() })
       loading.value = false
       return
     }
@@ -395,6 +428,7 @@ async function fetchHistoryData() {
 
     metricData.value = null
     remoteData.value = records
+    setLoadHistoryCache(cacheKey, { records: null, legacyRecords: records, cachedAt: Date.now() })
   }
   catch (err) {
     if (requestId !== fetchRequestId)
@@ -1011,6 +1045,7 @@ watch(selectedView, () => {
 })
 
 watch(() => props.uuid, () => {
+  metricData.value = null
   remoteData.value = []
   isInitialLoad.value = true // 切换节点时重置首次加载状态
   fetchData()
@@ -1023,29 +1058,56 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col gap-3.5">
-    <!-- 时间选择器 -->
-    <Tabs v-model="selectedView" class="w-full items-center">
-      <TabsList class="apple-segmented h-9 p-[3px] pointer-events-auto rounded-full">
-        <TabsTrigger
-          v-for="view in availableViews" :key="view.key" :value="view.key"
-          class="apple-segmented-trigger h-7 px-3 text-xs font-medium border-none shadow-none rounded-full"
+    <!-- 时间选择器与非阻断微加载指示 -->
+    <div class="flex flex-wrap items-center gap-2.5">
+      <Tabs v-model="selectedView" class="items-center">
+        <TabsList class="apple-segmented h-9 p-[3px] pointer-events-auto rounded-full">
+          <TabsTrigger
+            v-for="view in availableViews" :key="view.key" :value="view.key"
+            class="apple-segmented-trigger h-7 px-3 text-xs font-medium border-none shadow-none rounded-full"
+          >
+            {{ view.label }}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <Transition
+        enter-active-class="transition-all duration-150 ease-out"
+        enter-from-class="opacity-0 scale-95"
+        enter-to-class="opacity-100 scale-100"
+        leave-active-class="transition-all duration-120 ease-in"
+        leave-from-class="opacity-100 scale-100"
+        leave-to-class="opacity-0 scale-95"
+      >
+        <div
+          v-if="loading && chartData.length > 0"
+          class="apple-control inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11px] font-medium text-muted-foreground"
+          role="status"
         >
-          {{ view.label }}
-        </TabsTrigger>
-      </TabsList>
-    </Tabs>
+          <span
+            class="inline-block size-3 animate-spin rounded-full border-[1.5px]"
+            style="border-color: color-mix(in srgb, currentColor 22%, transparent); border-top-color: currentColor;"
+          />
+          <span>{{ t('common.loading') }}...</span>
+        </div>
+      </Transition>
+    </div>
 
-    <!-- 内容区域 -->
-    <Spinner :show="loading">
+    <!-- 内容区域（仅首次无数据时居中加载；已有图表切换档位时不糊屏，平滑过渡） -->
+    <Spinner :show="loading && chartData.length === 0" content-class="rounded-2xl">
       <div v-if="error" class="text-red-500 py-8 text-center">
         {{ error }}
       </div>
       <div v-else-if="chartData.length === 0 && !loading" class="py-8">
         <Empty :description="t('chart.noLoadData')" />
       </div>
+      <div v-else-if="chartData.length === 0" class="min-h-48" />
 
       <!-- 图表网格 -->
-      <div v-else class="gap-3.5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+      <div
+        v-else
+        class="gap-3.5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 transition-opacity duration-200"
+        :class="loading ? 'opacity-75' : 'opacity-100'"
+      >
         <!-- CPU 卡片 -->
         <CardX :bordered="false" size="small" class="apple-surface apple-surface-interactive rounded-2xl">
           <template #header>

@@ -9,9 +9,7 @@ import './styles/main.css'
 
 window.$message = message
 
-setupIconify().catch((err) => {
-  console.warn('[main] iconify init failed', err)
-})
+setupIconify()
 
 const pinia = createPinia()
 const app = createApp(App)

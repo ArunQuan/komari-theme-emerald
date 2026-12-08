@@ -224,6 +224,27 @@ function toggleSmoothInfoTooltip() {
 
 // ==================== 数据获取 ====================
 
+interface PingHistoryCacheEntry {
+  records: PingRecord[]
+  tasks: TaskInfo[]
+  cachedAt: number
+}
+
+const PING_HISTORY_CACHE_TTL_MS = 60_000
+const PING_HISTORY_CACHE_MAX = 32
+const pingHistoryCache = new Map<string, PingHistoryCacheEntry>()
+
+function setPingHistoryCache(key: string, entry: PingHistoryCacheEntry): void {
+  if (pingHistoryCache.has(key))
+    pingHistoryCache.delete(key)
+  pingHistoryCache.set(key, entry)
+  if (pingHistoryCache.size > PING_HISTORY_CACHE_MAX) {
+    const oldestKey = pingHistoryCache.keys().next().value
+    if (oldestKey)
+      pingHistoryCache.delete(oldestKey)
+  }
+}
+
 async function fetchRecords() {
   if (!props.uuid)
     return
@@ -231,6 +252,19 @@ async function fetchRecords() {
   const requestId = ++fetchRequestId
   const uuid = props.uuid
   const hours = selectedHours.value
+  const cacheKey = `${uuid}:${hours}`
+
+  const cached = pingHistoryCache.get(cacheKey)
+  if (cached && Date.now() - cached.cachedAt < PING_HISTORY_CACHE_TTL_MS) {
+    error.value = null
+    remoteData.value = cached.records
+    tasks.value = cached.tasks
+    if (tasks.value.length > 0 && selectedTaskIds.value.length === 0) {
+      selectedTaskIds.value = tasks.value.map(t => t.id)
+    }
+    loading.value = false
+    return
+  }
 
   loading.value = true
   error.value = null
@@ -294,6 +328,12 @@ async function fetchRecords() {
       total: task.total,
       type: task.type,
     })).filter(task => Number.isInteger(task.id))
+
+    setPingHistoryCache(cacheKey, {
+      records,
+      tasks: tasks.value,
+      cachedAt: Date.now(),
+    })
 
     if (tasks.value.length > 0 && selectedTaskIds.value.length === 0) {
       selectedTaskIds.value = tasks.value.map(t => t.id)
@@ -711,8 +751,8 @@ onBeforeUnmount(() => {
   <div class="flex flex-col gap-4">
     <!-- 时间选择器 -->
     <Tabs v-model="selectedView" class="w-full items-center">
-      <div class="min-w-0 flex-1 overflow-x-auto rounded-full pointer-events-auto">
-        <TabsList class="apple-segmented w-max h-9 p-[3px] rounded-full">
+      <div class="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto rounded-full pointer-events-auto">
+        <TabsList class="apple-segmented w-max h-9 p-[3px] rounded-full shrink-0">
           <TabsTrigger
             v-for="view in availableViews" :key="view.key" :value="view.key"
             class="apple-segmented-trigger h-7 flex-none shrink-0 px-3 text-xs font-medium border-none shadow-none rounded-full"
@@ -720,6 +760,26 @@ onBeforeUnmount(() => {
             {{ view.label }}
           </TabsTrigger>
         </TabsList>
+        <Transition
+          enter-active-class="transition-all duration-150 ease-out"
+          enter-from-class="opacity-0 scale-95"
+          enter-to-class="opacity-100 scale-100"
+          leave-active-class="transition-all duration-120 ease-in"
+          leave-from-class="opacity-100 scale-100"
+          leave-to-class="opacity-0 scale-95"
+        >
+          <div
+            v-if="loading && (tasks.length > 0 || remoteData.length > 0)"
+            class="apple-control inline-flex shrink-0 items-center gap-1.5 h-7 px-2.5 rounded-full text-[11px] font-medium text-muted-foreground"
+            role="status"
+          >
+            <span
+              class="inline-block size-3 animate-spin rounded-full border-[1.5px]"
+              style="border-color: color-mix(in srgb, currentColor 22%, transparent); border-top-color: currentColor;"
+            />
+            <span>{{ t('common.loading') }}...</span>
+          </div>
+        </Transition>
       </div>
       <div class="md:flex-1" />
       <div v-if="tasks.length > 0" class="apple-segmented rounded-full p-[3px] h-9 flex gap-0.5 items-center shrink-0">
@@ -740,16 +800,17 @@ onBeforeUnmount(() => {
       </div>
     </Tabs>
 
-    <!-- 内容区域 -->
-    <Spinner :show="loading" content-class="flex flex-col gap-4">
+    <!-- 内容区域（仅首次无数据时居中加载；切换档位时不糊屏） -->
+    <Spinner :show="loading && tasks.length === 0 && remoteData.length === 0" content-class="flex flex-col gap-4 rounded-2xl">
       <div v-if="error" class="text-red-500 py-8 text-center">
         {{ error }}
       </div>
       <div v-else-if="tasks.length === 0 && !loading" class="py-8">
         <Empty :description="t('pingChart.noData')" />
       </div>
+      <div v-else-if="tasks.length === 0" class="min-h-48" />
 
-      <template v-else>
+      <div v-else class="flex flex-col gap-4 transition-opacity duration-200" :class="loading ? 'opacity-75' : 'opacity-100'">
         <!-- 最新值统计卡片（可点击切换选中状态） -->
         <div
           v-if="latestValues.length > 0" class="gap-3 grid"
@@ -881,7 +942,7 @@ onBeforeUnmount(() => {
         <div class="apple-surface h-80 p-4 rounded-2xl">
           <VChart :option="pingChartOption" autoresize />
         </div>
-      </template>
+      </div>
     </Spinner>
   </div>
 </template>

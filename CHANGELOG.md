@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.2 - 2026-12-09
+
+### Performance & UX
+
+- Bundled all 68 used `tabler` and `lucide` icons offline (`src/assets/offline-icons.json`, ~5 KB gzip) and registered them synchronously before mount in `src/utils/iconify.ts`, eliminating external `api.iconify.design` CDN latency so summary card and toolbar icons appear instantaneously at 0ms.
+- Added 60-second in-memory range caching and non-blocking inline loading pills to `LoadChart.vue` and `PingChart.vue`: switching between cached time windows is now instant (0ms), and fetching uncached ranges no longer blurs out the entire 6-chart grid with a centered spinner overlay.
+
 ## v1.0.1 - 2026-12-09
 
 ### Fixed
