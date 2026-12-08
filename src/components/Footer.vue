@@ -61,7 +61,7 @@ const showFiling = computed(() => showIcp.value || showPolice.value)
             href="https://github.com/ArunQuan/komari-theme-emerald" target="_blank" rel="noopener noreferrer"
             class="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
           >
-            <span class="font-medium text-foreground/90">Komari Emerald Compact</span>
+            <span class="font-medium text-foreground/90">Komari Meridian</span>
             <span class="rounded-full border border-glass-border bg-foreground/[0.04] dark:bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-medium leading-none tabular-nums text-muted-foreground">v{{ buildVersion }}</span>
           </a>
         </DataTooltip>

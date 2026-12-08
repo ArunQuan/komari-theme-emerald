@@ -12,7 +12,7 @@ export function komariThemeZip(rootDir: string, commitHash: string): Plugin {
     name: 'komari-theme-zip',
     apply: 'build',
     async closeBundle() {
-      const zipFileName = `komari-theme-emerald-build-${commitHash}.zip`
+      const zipFileName = `komari-theme-meridian-build-${commitHash}.zip`
       const distDir = resolve(rootDir, 'dist')
       const manifest = resolve(rootDir, 'komari-theme.json')
       const preview = resolve(rootDir, 'docs/preview.png')

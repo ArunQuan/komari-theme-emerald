@@ -251,7 +251,7 @@ async function fetchJson<T>(url: string, timeoutMs: number): Promise<T> {
 }
 
 // 同一会话内地理信息不会变，缓存原始字段后支持中英即时切换且零外部请求
-const GEO_CACHE_KEY = 'emerald-visitor-geo-v2'
+const GEO_CACHE_KEY = 'meridian-visitor-geo-v1'
 
 function readGeoCache(): VisitorGeoData | null {
   try {

@@ -31,7 +31,7 @@ const DEFAULT_CONFIG: Required<InitConfig> = {
 
 /** 节点基本信息（配置、价格、到期日等）变化很慢，低频刷新即可 */
 const CLIENTS_REFRESH_INTERVAL_MS = 60_000
-const THEME_SHORT = 'KomariEmeraldCompact'
+const THEME_SHORT = 'KomariMeridian'
 
 /** 初始化状态管理 */
 class InitManager {

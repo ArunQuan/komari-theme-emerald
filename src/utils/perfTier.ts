@@ -13,7 +13,7 @@ import { ref } from 'vue'
  */
 export type PerfTier = 'high' | 'medium' | 'low'
 
-const STORAGE_KEY = 'emerald-perf-tier-v1'
+const STORAGE_KEY = 'meridian-perf-tier-v1'
 
 function readPreviewTier(): PerfTier | null {
   if (!import.meta.env.DEV || typeof window === 'undefined')

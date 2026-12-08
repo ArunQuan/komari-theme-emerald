@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.0.0 - 2026-12-08
+
+Initial standalone release of **Komari Meridian（经纬）** — a full visual, map-engine, and interaction reimagining inspired by [Tokinx/komari-theme-emerald](https://github.com/Tokinx/komari-theme-emerald).
+
+### Brand & Architecture
+
+- Rebranded as an independent theme **Komari Meridian** (`short: KomariMeridian`, package `komari-theme-meridian`, release archive `komari-theme-meridian-build-<sha>.zip`) with isolated cache/storage keys so it can coexist cleanly alongside upstream themes.
+- Updated `docs/preview.png`, `README.md`, `LICENSE` attributions, and GitHub Actions automatic release matching.
+- Removed legacy `world-atlas` and `topojson-client` runtime dependencies after migrating to the precompiled lossless SVG map asset.
+
+### Visual System & UX
+
+- Built a unified **Apple Liquid Glass** visual system across Dark (deep space titanium, default) and Light (architectural cool gray) modes with hairline specular highlights, subtle hover elevation, tactile control feedback, and aligned `theme-color`.
+- Added live global status pill in the header (`online/total`), `/` & `⌘K`/`Ctrl+K` quick node search with `Esc` clear/blur, SVG country flags in group filter tabs, empty-filter reset button, frosted glass offline node badges, composite node metadata pills, gradient progress bars, concentric icon badges on summary cards, unified segmented chart toggles, and one-click IP copy on the floating visitor bar.
+- Made the left summary card grid seamlessly auto-fill for any 1–8 card combination (including `3×2` spacious 6-card mode and full-width spanning last card for odd counts) with zero blank gaps against the map.
+
+### Holographic Pacific World Map
+
+- Replaced legacy map geometry with a precompiled lossless Natural Earth 10m China-standard Miller Cylindrical SVG map (Pacific-centered with China on the left, 0 stray islands, official nine-dash line, pure backlit light mode, borderless dark mode, grid-free active region fill).
+- Upgraded the 60fps canvas overlay with dual-layer energy comet fly-lines, bidirectional emerald return pulses, landing cross-star impact flares, 3-layer perspective shockwaves, 7-spark particle bursts, rotating hub reticle with soft radar sweep, hovered country border illumination, holographic HUD region pills with side energy bars (0 overlap), and top-corner `LIVE` mesh indicator & label toggle.
+
 ## v0.3.14 - 2026-12-05
 
 ### Performance & Refactoring

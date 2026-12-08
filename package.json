@@ -1,11 +1,11 @@
 {
-  "name": "komari-theme-emerald",
+  "name": "komari-theme-meridian",
   "type": "module",
-  "version": "0.3.18",
+  "version": "1.0.0",
   "packageManager": "bun@1.4.4",
   "author": {
-    "name": "Tokinx",
-    "url": "https://github.com/Tokinx"
+    "name": "ArunQuan",
+    "url": "https://github.com/ArunQuan"
   },
   "license": "MIT",
   "engines": {

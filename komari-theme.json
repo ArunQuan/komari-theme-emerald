@@ -1,14 +1,14 @@
 {
-  "name": "Komari Emerald Compact",
-  "short": "KomariEmeraldCompact",
-  "description": "An emerald theme for Komari",
-  "version": "0.3.18",
-  "author": "Riddle & Tokinx",
+  "name": "Komari Meridian",
+  "short": "KomariMeridian",
+  "description": "Apple Liquid Glass & holographic Pacific world-map theme for Komari Monitor",
+  "version": "1.0.0",
+  "author": "ArunQuan",
   "url": "https://github.com/ArunQuan/komari-theme-emerald",
   "preview": "preview.png",
   "configuration": {
     "type": "managed",
-    "name": "Komari Emerald 设置",
+    "name": "Komari Meridian 设置",
     "data": [
       {
         "name": "基础设置",
